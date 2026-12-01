@@ -62,7 +62,7 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
           </div>
           {/* Name on the left and price on the right, on one line; the price
               in light grey (RGB 204, 204, 204). Colour, if any, under the name. */}
-          <span className="block mt-auto px-3 sm:px-4 text-base sm:text-xl leading-snug text-black">
+          <span className="block mt-auto px-3 sm:px-4 label-size leading-snug text-black">
             <span className="flex items-baseline justify-between gap-3">
               <span className="min-w-0">{product.title}</span>
               <span className="shrink-0 whitespace-nowrap text-[rgb(204,204,204)]">{product.priceText}</span>

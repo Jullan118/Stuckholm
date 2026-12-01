@@ -436,7 +436,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
                 to={`/collections/${child.handle}${keepSort}`}
                 aria-current={active ? "page" : undefined}
                 tabIndex={stripOpen ? 0 : -1}
-                className="house-sub absolute flex items-center justify-center font-cormorant text-black leading-none hover:opacity-60 transition-opacity"
+                className="house-sub label-size absolute flex items-center justify-center font-cormorant text-black leading-none hover:opacity-60 transition-opacity"
                 style={{
                   left: pctX(left),
                   width: pctX(right - left),
@@ -454,7 +454,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
               sort={sort}
               onChange={setSort}
               tabIndex={stripOpen ? 0 : -1}
-              className="house-sub absolute flex items-center justify-center font-cormorant text-black leading-none"
+              className="house-sub label-size absolute flex items-center justify-center font-cormorant text-black leading-none"
               style={{
                 left: pctX(STRIP_CELLS[0]),
                 width: pctX(STRIP_CELLS[1] - STRIP_CELLS[0]),
@@ -477,7 +477,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
               key={child.handle}
               to={`/collections/${child.handle}${keepSort}`}
               aria-current={active ? "page" : undefined}
-              className={`font-cormorant text-black text-lg leading-none ${active ? "underline underline-offset-4" : ""}`}
+              className={`font-cormorant text-black label-size leading-none ${active ? "underline underline-offset-4" : ""}`}
             >
               {child.label}
             </Link>
@@ -488,7 +488,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
             handle={routeHandle}
             sort={sort}
             onChange={setSort}
-            className="basis-full text-center font-cormorant text-black text-lg leading-none pt-1"
+            className="basis-full text-center font-cormorant text-black label-size leading-none pt-1"
           />
         )}
       </nav>
