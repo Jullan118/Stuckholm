@@ -75,8 +75,12 @@ function useFitLinksToDate(
       void lineH;
       void lInkTop;
       const size = L * LINK_SCALE;
-      linksEl.style.fontSize = `${size}px`;
-      linksEl.style.lineHeight = `${size * LINK_LINE_SPACING}px`;
+      // Both link columns (over the date and over the year) get this size.
+      const cols = linksEl.closest("footer")?.querySelectorAll<HTMLElement>("[data-footer-links]") ?? [linksEl];
+      cols.forEach((el) => {
+        el.style.fontSize = `${size}px`;
+        el.style.lineHeight = `${size * LINK_LINE_SPACING}px`;
+      });
 
       // The year's last digit has some empty space to its right inside its
       // box; pull it right by that much so its ink ends on the same vertical
@@ -90,6 +94,14 @@ function useFitLinksToDate(
         const gap = m.width - m.actualBoundingBoxRight;
         const wide = window.matchMedia("(min-width: 1024px)").matches;
         yearEl.style.marginRight = wide ? `${-gap}px` : "";
+      }
+      // Likewise the date's first digit: pull it left by the empty space
+      // before its ink, so it starts on the links' left edge.
+      const first = (dateEl.textContent ?? "").trim().charAt(0);
+      if (first) {
+        ctx.font = `${D}px ${dateStyle.fontFamily}`;
+        const m = ctx.measureText(first);
+        dateEl.style.marginLeft = `${m.actualBoundingBoxLeft}px`;
       }
     };
 
@@ -125,10 +137,26 @@ export function SiteFooter() {
   }, []);
 
   return (
-    // Side margins = the grid's outermost lines. Wide screens: date at the
-    // left; at the right the links, right-aligned, stacked over the year.
+    // Side margins = the grid's outermost lines. Wide screens: links over the
+    // date at the left, links (right-aligned) over the year at the right.
     // Narrow screens: everything stacks at the left.
     <footer className="relative z-10 w-full mt-32 sm:mt-48 pl-[3.4905%] pr-[2.901%] pb-6 sm:pb-8 flex flex-col gap-y-8 lg:flex-row lg:justify-between lg:items-end text-black">
+      {/* Left: Shipping, Returns, Insta over the date. Right: Terms,
+          Privacy, Contact over the year. The links' size is set by
+          useFitLinksToDate (from the height of the clock's digits). */}
+      <div className="flex flex-col items-start gap-y-6">
+        <div ref={linksRef} data-footer-links className="flex flex-col items-start footer-link-half leading-none">
+          <Link to="/shipping" className={linkClass}>Shipping</Link>
+          <Link to="/returns" className={linkClass}>Returns</Link>
+          <a
+            href="https://www.instagram.com/stuckholm.se/"
+            target="_blank"
+            rel="noreferrer"
+            className={linkClass}
+          >
+            Insta
+          </a>
+        </div>
       <p ref={dateRef} className="blackletter-outline footer-date-size leading-none whitespace-nowrap">
         {now.date}{" "}
         <span className="ml-[0.35em]">
@@ -145,27 +173,15 @@ export function SiteFooter() {
           ))}
         </span>
       </p>
-
-      {/* Links, one per line, right-aligned over the year. Their size is set
-          by useFitLinksToDate (two lines = the height of the clock's digits). */}
-      <div className="flex flex-col items-start lg:items-end gap-y-6">
-      <div ref={linksRef} className="flex flex-col items-start lg:items-end footer-link-half leading-none lg:text-right">
-        <Link to="/shipping" className={linkClass}>Shipping</Link>
-        <Link to="/returns" className={linkClass}>Returns</Link>
-        <Link to="/terms" className={linkClass}>Terms</Link>
-        <Link to="/privacy" className={linkClass}>Privacy</Link>
-        <a
-          href="https://www.instagram.com/stuckholm.se/"
-          target="_blank"
-          rel="noreferrer"
-          className={linkClass}
-        >
-          Insta
-        </a>
-        <Link to="/contact" className={linkClass}>Contact</Link>
       </div>
 
-      <p ref={yearRef} className="blackletter-outline footer-date-size leading-none whitespace-nowrap lg:text-right"><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
+      <div className="flex flex-col items-start lg:items-end gap-y-6">
+        <div data-footer-links className="flex flex-col items-start lg:items-end footer-link-half leading-none lg:text-right">
+          <Link to="/terms" className={linkClass}>Terms</Link>
+          <Link to="/privacy" className={linkClass}>Privacy</Link>
+          <Link to="/contact" className={linkClass}>Contact</Link>
+        </div>
+            <p ref={yearRef} className="blackletter-outline footer-date-size leading-none whitespace-nowrap lg:text-right"><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
       </div>
     </footer>
   );
