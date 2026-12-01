@@ -26,11 +26,14 @@ function stockholmYear() {
 // (Shipping, Terms, Insta) line up with the top of the clock's digits, and
 // the bottom of the "y" in "Privacy" with the bottom of the digits. Measured from the real fonts in
 // the browser (after they have loaded), and again when the window resizes.
-const LINK_LINE_HEIGHT = 0.95; // line spacing of the links, in their own font size
+const LINK_LINE_HEIGHT = 0.95; // line spacing used to size the links (see below)
+const LINK_SCALE = 1.2; // the links are drawn this much bigger than that fit
+const LINK_LINE_SPACING = 1.45; // and with this line spacing (in their own size)
 
 function useFitLinksToDate(
   dateRef: React.RefObject<HTMLElement>,
-  linksRef: React.RefObject<HTMLElement>
+  linksRef: React.RefObject<HTMLElement>,
+  yearRef: React.RefObject<HTMLElement>
 ) {
   React.useLayoutEffect(() => {
     const ctx = document.createElement("canvas").getContext("2d");
@@ -69,16 +72,32 @@ function useFitLinksToDate(
       const lBaseline = (lineH - (fAsc + fDesc) * L) / 2 + fAsc * L;
       const lInkTop = lBaseline - cap * L;
 
-      linksEl.style.fontSize = `${L}px`;
-      linksEl.style.lineHeight = `${lineH}px`;
+      void lineH;
       void lInkTop;
+      const size = L * LINK_SCALE;
+      linksEl.style.fontSize = `${size}px`;
+      linksEl.style.lineHeight = `${size * LINK_LINE_SPACING}px`;
+
+      // The year's last digit has some empty space to its right inside its
+      // box; pull it right by that much so its ink ends on the same vertical
+      // line as the links' right edge.
+      const yearEl = yearRef.current;
+      if (yearEl) {
+        const t = yearEl.textContent ?? "";
+        const last = t.slice(-1);
+        ctx.font = `${D}px ${dateStyle.fontFamily}`;
+        const m = ctx.measureText(last);
+        const gap = m.width - m.actualBoundingBoxRight;
+        const wide = window.matchMedia("(min-width: 1024px)").matches;
+        yearEl.style.marginRight = wide ? `${-gap}px` : "";
+      }
     };
 
     fit();
     document.fonts?.ready.then(fit);
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, [dateRef, linksRef]);
+  }, [dateRef, linksRef, yearRef]);
 }
 
 const linkClass = "font-cormorant font-normal text-black hover:opacity-60 transition-opacity";
@@ -91,7 +110,8 @@ export function SiteFooter() {
   const [now, setNow] = React.useState(stockholmNow);
   const dateRef = React.useRef<HTMLParagraphElement>(null);
   const linksRef = React.useRef<HTMLDivElement>(null);
-  useFitLinksToDate(dateRef, linksRef);
+  const yearRef = React.useRef<HTMLParagraphElement>(null);
+  useFitLinksToDate(dateRef, linksRef, yearRef);
 
   // Update every second, for the seconds.
   React.useEffect(() => {
@@ -128,7 +148,7 @@ export function SiteFooter() {
 
       {/* Links, one per line, right-aligned over the year. Their size is set
           by useFitLinksToDate (two lines = the height of the clock's digits). */}
-      <div className="flex flex-col items-start lg:items-end gap-y-4">
+      <div className="flex flex-col items-start lg:items-end gap-y-6">
       <div ref={linksRef} className="flex flex-col items-start lg:items-end footer-link-half leading-none lg:text-right">
         <Link to="/shipping" className={linkClass}>Shipping</Link>
         <Link to="/returns" className={linkClass}>Returns</Link>
@@ -145,7 +165,7 @@ export function SiteFooter() {
         <Link to="/contact" className={linkClass}>Contact</Link>
       </div>
 
-      <p className="blackletter-outline footer-date-size leading-none whitespace-nowrap lg:text-right"><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
+      <p ref={yearRef} className="blackletter-outline footer-date-size leading-none whitespace-nowrap lg:text-right"><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
       </div>
     </footer>
   );
