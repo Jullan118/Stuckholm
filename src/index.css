@@ -170,6 +170,10 @@ html.hero-light .home-ink {
 .footer-date-size {
   font-size: clamp(24px, 3.1vw, 50px);
 }
+/* Phones: small enough that date, time and year fit on one row. */
+@media (max-width: 767px) {
+  .footer-date-size { font-size: 4.6vw; }
+}
 /* Footer links: exactly half of .footer-date-size, so two lines = one date line. */
 .footer-link-half {
   font-size: clamp(13px, 1.8vw, 28px);
