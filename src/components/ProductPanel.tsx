@@ -170,12 +170,13 @@ function PanelContent({ product }: { product: ShopProduct }) {
           on the product list. */}
       <div className="relative w-full md:w-[38%] lg:w-[32%] shrink-0 md:border-r-[0.75px] md:border-black/20">
         <div className="md:sticky md:top-0 p-6 md:p-10 pt-14 md:pt-[4.5rem] flex flex-col gap-6 text-left">
-          {/* Name and price on one row, white on black, as if struck over
-              with a black marker. */}
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base sm:text-lg leading-snug">
+          {/* Name (left) and price (right) on one row, white on black, as if
+              struck over with a black marker. */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 -mb-2 text-lg sm:text-xl leading-snug">
             <h1 className="bg-black text-white px-[0.3em] box-decoration-clone">{product.title}</h1>
             {product.priceText && (
-              <p className="bg-black text-white px-[0.3em] whitespace-nowrap">{product.priceText}</p>
+              // Right-aligned, ending on the Add to cart button's right edge.
+              <p className="ml-auto bg-black text-white px-[0.3em] whitespace-nowrap">{product.priceText}</p>
             )}
           </div>
 
