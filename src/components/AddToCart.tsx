@@ -83,7 +83,7 @@ export function AddToCart({
                     setSelected((s) => ({ ...s, [option.name]: value }));
                     setError(false);
                   }}
-                  className={`flex-auto min-w-[3.5em] h-12 px-[0.8em] whitespace-nowrap border transition-colors ${
+                  className={`flex-auto min-w-[3.5em] h-10 px-[0.8em] text-sm whitespace-nowrap border transition-colors ${
                     picked
                       ? "bg-black text-white border-black"
                       : available

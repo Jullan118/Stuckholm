@@ -170,10 +170,12 @@ function PanelContent({ product }: { product: ShopProduct }) {
           on the product list. */}
       <div className="relative w-full md:w-[38%] lg:w-[32%] shrink-0 md:border-r-[0.75px] md:border-black/20">
         <div className="md:sticky md:top-0 p-6 md:p-10 pt-14 md:pt-[4.5rem] flex flex-col gap-6 text-left">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-base sm:text-lg leading-snug text-black">{product.title}</h1>
+          {/* Name and price on one row, white on black, as if struck over
+              with a black marker. */}
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base sm:text-lg leading-snug">
+            <h1 className="bg-black text-white px-[0.3em] box-decoration-clone">{product.title}</h1>
             {product.priceText && (
-              <p className="text-base sm:text-lg leading-snug text-[rgb(204,204,204)]">{product.priceText}</p>
+              <p className="bg-black text-white px-[0.3em] whitespace-nowrap">{product.priceText}</p>
             )}
           </div>
 
