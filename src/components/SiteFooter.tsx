@@ -110,7 +110,7 @@ export function SiteFooter() {
   return (
     // Wide screens: date at the left, the links right after it, year at the
     // right edge. Narrow screens: the three parts stack.
-    <footer className="relative z-10 w-full mt-32 sm:mt-48 px-4 sm:px-8 pb-6 sm:pb-8 flex flex-col gap-y-8 lg:flex-row lg:gap-x-14 lg:items-start text-black">
+    <footer className="relative z-10 w-full mt-32 sm:mt-48 pl-[3.4905%] pr-[2.901%] pb-6 sm:pb-8 flex flex-col gap-y-8 lg:flex-row lg:gap-x-14 lg:items-start text-black">
       <p ref={dateRef} className="blackletter-outline footer-date-size leading-none whitespace-nowrap">
         {now.date}{" "}
         <span className="ml-[0.35em]">
