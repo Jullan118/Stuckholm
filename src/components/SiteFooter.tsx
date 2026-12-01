@@ -126,29 +126,23 @@ export function SiteFooter() {
         </span>
       </p>
 
-      {/* Links in three columns. Size and position are set by useFitLinksToDate
-          so the two lines span exactly the height of the clock's digits. */}
+      {/* Links, one per line, right-aligned over the year. Their size is set
+          by useFitLinksToDate (two lines = the height of the clock's digits). */}
       <div className="flex flex-col items-start lg:items-end gap-y-4">
-      <div ref={linksRef} className="flex gap-x-[3em] footer-link-half leading-none lg:text-right">
-        <div className="flex flex-col">
-          <Link to="/shipping" className={linkClass}>Shipping</Link>
-          <Link to="/returns" className={linkClass}>Returns</Link>
-        </div>
-        <div className="flex flex-col">
-          <Link to="/terms" className={linkClass}>Terms</Link>
-          <Link to="/privacy" className={linkClass}>Privacy</Link>
-        </div>
-        <div className="flex flex-col">
-          <a
-            href="https://www.instagram.com/stuckholm.se/"
-            target="_blank"
-            rel="noreferrer"
-            className={linkClass}
-          >
-            Insta
-          </a>
-          <Link to="/contact" className={linkClass}>Contact</Link>
-        </div>
+      <div ref={linksRef} className="flex flex-col items-start lg:items-end footer-link-half leading-none lg:text-right">
+        <Link to="/shipping" className={linkClass}>Shipping</Link>
+        <Link to="/returns" className={linkClass}>Returns</Link>
+        <Link to="/terms" className={linkClass}>Terms</Link>
+        <Link to="/privacy" className={linkClass}>Privacy</Link>
+        <a
+          href="https://www.instagram.com/stuckholm.se/"
+          target="_blank"
+          rel="noreferrer"
+          className={linkClass}
+        >
+          Insta
+        </a>
+        <Link to="/contact" className={linkClass}>Contact</Link>
       </div>
 
       <p className="blackletter-outline footer-date-size leading-none whitespace-nowrap lg:text-right"><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
