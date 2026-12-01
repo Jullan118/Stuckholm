@@ -341,6 +341,8 @@ Please change the parent <Route path="${_}"> to <Route path="${_==="/"?"*":`${_}
 <path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M317.23,180.05c2.39,1.15,4.74,2.39,7.41,3.18,2.21.65,3.15,2.37,3.27,4.52.34,5.9,1.35,11.84,4.38,17.09,3.52,6.09,6.32,12.55,12.15,17.65,3.01,2.64,4.99,6.29,7.46,9.46,3.03,3.88,6.38,7.35,10.52,10.27.58.41.75.82,1.02,1.28"/>
 <path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M907.26,488.67c-3.03,1.19-6.22.67-9.27.47-8.49-.56-16.99-.96-25.49-.98q-11.33-.02-22.6-.79c-2.46-.16-5.03,0-7.52.23-9.56.92-19.12.41-28.68.34-3.46-.03-6.95.05-10.43.18-10.53.38-21.04-.77-31.57-.64-3.27.04-6.54-1.01-9.85-1.29-5.78-.5-11.59-.49-17.38-.79-6.29-.32-12.53-1.15-18.82-1.5-6.28-.35-12.55-.81-18.83-.99-11.2-.32-22.42-.41-33.6-.99-13.24-.69-26.47.11-39.68-.48-12.76-.56-25.49.52-38.24.07-21.33-.76-42.68-.21-64.01-.68-13.93-.3-27.8.83-41.71.42-6.18-.18-12.36-.34-18.54-.51-2.68-.07-5.41.11-8.11.22-7.67.33-15.22-1.47-22.88-1.12-6.86.32-13.7.91-20.57,1.18-1.79.07-3.42-1.28-5.21-.35"/>
 <line x1="109" y1="739" x2="1160" y2="739" style="stroke:#000;stroke-width:1px;stroke-linecap:round"/>
+<path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M936.2,620.66c2.68,1.63,3.84,4.24,4.92,6.9"/>
+<path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M953.58,563.56c-.8.7-.2,1.65-.49,2.51-.58,1.68-1.07,2.51-3.01,1.38-1.1-.63-2.48-.26-3.74-.31"/>
 </svg>
 `,uS=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -20 1890.86 797">
 <g style="opacity:.2">
@@ -2029,12 +2031,10 @@ Please change the parent <Route path="${_}"> to <Route path="${_==="/"?"*":`${_}
 <path style="fill:#fff" d="M850.11,681.8c-.25-.76-.41-1.96-.1-2.79.44.07.78.21,1.21.44L850.11,681.8Z"/>
 </svg>
 `,mS=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="932 540 98 212" overflow="visible">
-<polygon fill="#fff" points="936.2,620.7 946.5,567.1 953.6,563.6 995.4,549.2 996.0,550.6 1020.1,607.4 1025.4,624.2 1025.8,625.6 1028.5,723.4 1025.6,736.2 1022.3,742.6 968.7,747.2 967.2,747.3 965.7,747.2 964.3,746.9 940.4,741.6 938.9,737.1"/>
+<polygon fill="#fff" points="938.9,737.1 960.1,619.0 961.5,613.3 993.9,551.8 994.6,550.5 995.4,549.2 996.0,550.6 1020.1,607.4 1025.4,624.2 1025.8,625.6 1028.5,723.4 1025.6,736.2 1022.3,742.6 968.7,747.2 967.2,747.3 965.7,747.2 964.3,746.9 940.4,741.6"/>
 <path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M1014.12,741.46c-4.43.57-8.82,1.06-13.33.94-4.43-.12-8.9.4-13.34.76-3.97.33-8.54.55-12.15-2.25"/>
 <path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M1013.54,739.26c-3.16-.72-6.12-2.04-9.57-1.73-4.41.4-8.88-.18-13.32.33-2.79.32-5.6-.81-8.4.02"/>
 <path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M966.61,741.19c1.54,1.65,3.68,3.07,2.66,5.9-3.8.7-7.03-.65-10.19-2.32"/>
-<path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M936.2,620.66c2.68,1.63,3.84,4.24,4.92,6.9"/>
-<path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M953.58,563.56c-.8.7-.2,1.65-.49,2.51-.58,1.68-1.07,2.51-3.01,1.38-1.1-.63-2.48-.26-3.74-.31"/>
 <path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M948.77,737.36c-1.77-1.86-4.17-2.98-6.08-4.69"/>
 <path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M975.3,743.39c-2.03-.27-4.05-.56-6.08,0"/>
 <path style="stroke-linecap:round;stroke-linejoin:round;stroke:#000;fill:none" d="M943.85,739.01c-1.02,1.08-3.19.84-3.48,2.76"/>
