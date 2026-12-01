@@ -71,10 +71,7 @@ function useFitLinksToDate(
 
       linksEl.style.fontSize = `${L}px`;
       linksEl.style.lineHeight = `${lineH}px`;
-      // Both sit at the top of the same row on wide screens; shift the links
-      // down so the ink tops line up. Stacked (narrow) layout: no shift.
-      const wide = window.matchMedia("(min-width: 1024px)").matches;
-      linksEl.style.marginTop = wide ? `${dInkTop - lInkTop}px` : "";
+      void lInkTop;
     };
 
     fit();
@@ -87,7 +84,7 @@ function useFitLinksToDate(
 const linkClass = "font-cormorant font-normal text-black hover:opacity-60 transition-opacity";
 
 // Site-wide footer, at the bottom of every page (in normal document flow).
-// Left: the live date and time in Stockholm. Middle: the info links.
+// Left: the live date and time in Stockholm. Right: the info links over the year.
 // Right: "©" and the year. Date and year in the outlined blackletter display
 // font; the links small, in Cormorant Garamond semibold.
 export function SiteFooter() {
@@ -108,9 +105,10 @@ export function SiteFooter() {
   }, []);
 
   return (
-    // Wide screens: date at the left, the links right after it, year at the
-    // right edge. Narrow screens: the three parts stack.
-    <footer className="relative z-10 w-full mt-32 sm:mt-48 pl-[3.4905%] pr-[2.901%] pb-6 sm:pb-8 flex flex-col gap-y-8 lg:flex-row lg:gap-x-14 lg:items-start text-black">
+    // Side margins = the grid's outermost lines. Wide screens: date at the
+    // left; at the right the links, right-aligned, stacked over the year.
+    // Narrow screens: everything stacks at the left.
+    <footer className="relative z-10 w-full mt-32 sm:mt-48 pl-[3.4905%] pr-[2.901%] pb-6 sm:pb-8 flex flex-col gap-y-8 lg:flex-row lg:justify-between lg:items-end text-black">
       <p ref={dateRef} className="blackletter-outline footer-date-size leading-none whitespace-nowrap">
         {now.date}{" "}
         <span className="ml-[0.35em]">
@@ -130,7 +128,8 @@ export function SiteFooter() {
 
       {/* Links in three columns. Size and position are set by useFitLinksToDate
           so the two lines span exactly the height of the clock's digits. */}
-      <div ref={linksRef} className="flex gap-x-[3em] footer-link-half leading-none">
+      <div className="flex flex-col items-start lg:items-end gap-y-4">
+      <div ref={linksRef} className="flex gap-x-[3em] footer-link-half leading-none lg:text-right">
         <div className="flex flex-col">
           <Link to="/shipping" className={linkClass}>Shipping</Link>
           <Link to="/returns" className={linkClass}>Returns</Link>
@@ -152,7 +151,8 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <p className="blackletter-outline footer-date-size leading-none whitespace-nowrap lg:ml-auto lg:text-right"><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
+      <p className="blackletter-outline footer-date-size leading-none whitespace-nowrap lg:text-right"><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
+      </div>
     </footer>
   );
 }
