@@ -112,7 +112,9 @@ function useFitLinksToDate(
   }, [dateRef, linksRef, yearRef]);
 }
 
-const linkClass = "font-cormorant font-normal text-black hover:opacity-60 transition-opacity";
+// Light grey = the fill of the date's letters (#ccc at 50% on white);
+// black on hover.
+const linkClass = "font-cormorant font-normal text-[#e6e6e6] hover:text-black transition-colors";
 
 // Site-wide footer, at the bottom of every page (in normal document flow).
 // Left: the live date and time in Stockholm. Right: the info links over the year.
