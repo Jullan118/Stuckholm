@@ -30,8 +30,8 @@ const CROWN_MATERIAL: "metal" | "holo" | "matte" = "metal";
 // Polished silver: colour, how rough (0 = mirror, 1 = matt) and how strong
 // the reflections of the studio lights are.
 const SILVER_COLOR = "#d6d9de";
-const SILVER_ROUGHNESS = 0.38;
-const SILVER_REFLECTION = 0.8;
+const SILVER_ROUGHNESS = 0.22;
+const SILVER_REFLECTION = 1.0;
 // How opaque the silver crown is (0.92 = 8 % see-through).
 const SILVER_OPACITY = 0.92;
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
