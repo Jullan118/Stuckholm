@@ -23,8 +23,8 @@ const CROWN_OPACITY = 0.9;
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
 const CROWN_LEAN = 0;
 // Lifts the crown (with its letter ring) above the grid, in world units
-// (2.75 = about 20 px on a 1400 x 850 window).
-const CROWN_LIFT = 2.75;
+// (2.75 = about 20 px on a 1400 x 850 window; 5.5 = 40 px).
+const CROWN_LIFT = 5.5;
 // Height of the text ring's bottom above the crown's bottom edge, in crown
 // heights (0 = same line as the crown's base).
 const CROWN_TEXT_LIFT = 0;
