@@ -104,6 +104,12 @@ export type Funnel = {
   landHeight: number;
   /** How far out the rise reaches (larger = wider, softer slope). */
   width: number;
+  /** A soft dip (sänka) round the crown, just outside its foot: centre
+   *  radius, width and depth. The crown then stands raised in a hollow. */
+  dip?: { radius: number; width: number; depth: number };
+  /** The ground nearest the viewer rises: from grid z `from` to `to` it
+   *  climbs by `height` (positive z = towards the camera). */
+  front?: { from: number; to: number; height: number };
 };
 
 /** Moves a grid point (x, z) for a funnel: pulled in towards the foot, and
@@ -119,7 +125,16 @@ export function funnelPoint(x: number, z: number, f: Funnel): [number, number, n
   const nx = f.center[0] + dx * k;
   const nz = f.center[1] + dz * k;
   const rise = Math.exp(-(r2 - f.footRadius) / f.width);
-  return [nx, f.landHeight + (f.footHeight - f.landHeight) * rise, nz];
+  let h = f.landHeight + (f.footHeight - f.landHeight) * rise;
+  if (f.dip) {
+    const d = (r2 - f.dip.radius) / f.dip.width;
+    h -= f.dip.depth * Math.exp(-d * d);
+  }
+  if (f.front) {
+    const t = Math.min(1, Math.max(0, (nz - f.front.from) / (f.front.to - f.front.from)));
+    h += f.front.height * t * t * (3 - 2 * t);
+  }
+  return [nx, h, nz];
 }
 
 export type Crater = {

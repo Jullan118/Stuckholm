@@ -40,7 +40,7 @@ const LETTER_FILL = 0.1;
 // the grid where it gathers at the crown's foot. Only things brighter than
 // BLOOM_THRESHOLD glow; keep intensity low so it doesn't turn neon.
 const BLOOM_INTENSITY = 0.45;
-const BLOOM_THRESHOLD = 0.75;
+const BLOOM_THRESHOLD = 0.9;
 const BLOOM_RADIUS = 0.35;
 // Mist further away on the grid: lines fade into a dark grey haze between
 // these distances from the camera (the crown is about 185 away).
@@ -48,7 +48,7 @@ const MIST_COLOR = "#141517";
 const MIST_NEAR = 260;
 const MIST_FAR = 820;
 // A soft band of haze along the horizon (0 = none).
-const HORIZON_HAZE = 0.05;
+const HORIZON_HAZE = 0; // off: kept the sky as it was (pure black)
 
 // UFO hover: the crown bobs up and down and rocks gently, like a saucer
 // hanging in the air, with a faint beam of light shining down from it.
@@ -177,18 +177,36 @@ const GRID_Y = 1.27 * SCENE_SIZE;
 const FUNNEL_RISE = 16;
 // How far out the rise reaches, in crown radii (larger = softer slope).
 const FUNNEL_WIDTH = 0.9;
+// The hollow round the crown: where it is deepest (in crown radii from the
+// centre) and how deep (grid units).
+const FUNNEL_DIP_AT = 1.75;
+const FUNNEL_DIP_DEPTH = 16;
+// How much the ground nearest the viewer rises (grid units).
+const FRONT_RISE = 28;
 const CROWN_FUNNEL: Funnel = {
   center: BOWL_CENTER,
   footRadius: CROWN_FOOT_RADIUS * 1.02,
   footHeight: CROWN_FOOT_Y - GRID_Y + 0.5,
   landHeight: CROWN_FOOT_Y - GRID_Y + 0.5 - FUNNEL_RISE,
   width: CROWN_FOOT_RADIUS * FUNNEL_WIDTH,
+  // The crown stands raised in a hollow: a soft dip just outside the text.
+  dip: {
+    radius: CROWN_FOOT_RADIUS * FUNNEL_DIP_AT,
+    width: CROWN_FOOT_RADIUS * 0.55,
+    depth: FUNNEL_DIP_DEPTH,
+  },
+  // The ground nearest the viewer rises, so you look down into the hollow.
+  front: {
+    from: BOWL_CENTER[1] + CROWN_FOOT_RADIUS * 1.3,
+    to: BOWL_CENTER[1] + CROWN_FOOT_RADIUS * 3.2,
+    height: FRONT_RISE,
+  },
 };
 // Soft waves over the whole landscape (after Julia's reference picture):
 // height, and distance between crests, in units of WAVE_UNIT (world units).
 const WAVE_UNIT = 26.6;
-const GRID_WAVE_HEIGHT = 0.6;
-const GRID_WAVE_LENGTH = 5.5;
+const GRID_WAVE_HEIGHT = 0.38;
+const GRID_WAVE_LENGTH = 7.5;
 // Camera: low and level, with the horizon visible behind the globe (the version the user preferred).
 const CAM_X = 0;
 const CAM_Y = 26.4; // 10 % higher than before (24 -> 26.4)
@@ -202,7 +220,9 @@ const CRACK_GREY = "#9aa1a6"; // lighter grey for cracks and scratches
 const SKY_DARK = new THREE.Color("#000000"); // helsvart
 const SKY_WHITE = new THREE.Color("#ffffff");
 // Stars are white so they stay visible on the dark background.
-const STAR = "#ffffff";
+// Just below the glow threshold (BLOOM_THRESHOLD), so the stars look as they
+// did before the glow was added: crisp, without a halo.
+const STAR = "#e0e0e0";
 
 
 useGLTF.preload(BLOB_MODEL_URL);
@@ -1165,13 +1185,14 @@ function SkyField({
   const materials = React.useMemo(
     () => ({
       dots: new THREE.PointsMaterial({
-        color: "#ffffff",
+        fog: false,
+        color: STAR,
         size: 1.8,
         sizeAttenuation: false,
         transparent: true,
         depthWrite: false,
       }),
-      line: new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true, fog: false }),
+      line: new THREE.LineBasicMaterial({ color: STAR, transparent: true, fog: false }),
     }),
     []
   );
@@ -1329,7 +1350,7 @@ export function StuckholmGlobe({
         <directionalLight position={[9, 2, 4]} intensity={CROWN_FILL_LIGHT} />
         <SceneBackground progress={scrollProgress} />
         {!backgroundOnly && <fog attach="fog" args={[MIST_COLOR, MIST_NEAR, MIST_FAR]} />}
-        {!backgroundOnly && <HorizonHaze progress={scrollProgress} />}
+        {!backgroundOnly && HORIZON_HAZE > 0 && <HorizonHaze progress={scrollProgress} />}
         <SkyField progress={scrollProgress} />
         {!backgroundOnly && (
           <SkyField progress={scrollProgress} elMin={GLITCH_SKY_EL_MIN} elMax={SKY_EL_MIN} onlyInGlitch={containerRef} />
@@ -1387,7 +1408,7 @@ export function StuckholmGlobe({
               mipmapBlur
               intensity={BLOOM_INTENSITY}
               luminanceThreshold={BLOOM_THRESHOLD}
-              luminanceSmoothing={0.25}
+              luminanceSmoothing={0.08}
               radius={BLOOM_RADIUS}
             />
           </EffectComposer>
