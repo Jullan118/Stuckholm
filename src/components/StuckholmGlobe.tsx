@@ -43,9 +43,16 @@ const GLITCH_CYCLE_MS = 20000;
 const GLITCH_FROM = 0.052;
 const GLITCH_TO = 0.078;
 // Head width compared with the crown's width (his hair is wider than the crown).
-const ERIK_WIDTH = 1.15;
+const ERIK_WIDTH = 0.78;
 // During the glitch, the crown and S:t Erik shrink together and move up so
 // all of him fits on screen (1 = no change).
+// How the crown sits on S:t Erik's head during the glitch: tilted back
+// (radians; 0.25 = about 14 degrees) and moved up (in crown heights).
+const CROWN_WEAR_TILT = 0.12;
+const CROWN_WEAR_LIFT = 0;
+// Crown and S:t Erik move up together during the glitch (in crown heights),
+// so more of his face shows; the crown keeps its size.
+const GLITCH_RAISE = 0.42;
 const GLITCH_SCALE = 1; // 1 = the crown keeps its size and place in the glitch
 // How much of the way the glitch moves them up to centre (1 = fully centred
 // in 3D; lower = they sit lower on screen, since the camera looks down).
@@ -57,7 +64,7 @@ export const ERIK_MODEL_URL: string =
   (import.meta.env.VITE_ERIK_MODEL_URL as string | undefined) || "/models/st-erik.glb";
 const ERIK_MODEL_WIDTH = 0.14;
 const ERIK_MODEL_HEIGHT = 0.197;
-const ERIK_CROWN_AT = 0.165;
+const ERIK_CROWN_AT = 0.172;
 // Outline thickness around him, in model metres.
 const ERIK_OUTLINE = 0.0012;
 // Same look as the globe had: light grey, matt, no shine, and see-through
@@ -438,8 +445,9 @@ function StErik({
     if (!root) return;
     root.visible = isGlitching(glitchRef.current) && fadeRef.current > 0.4;
     if (!root.visible) return;
-    // Always faces the viewer, like the coat of arms.
-    root.lookAt(state.camera.position);
+    // Stands straight and faces forward (towards the viewer), like the coat
+    // of arms. (Turning him to look at the camera tipped his head back, since
+    // he turns around his neck.)
     root.updateMatrixWorld(true);
     // The tiles are laid out in the model's own units (see wovenMaterial.ts).
     material.uniforms.uRootInv.value.copy(model.matrixWorld).invert();
@@ -531,6 +539,7 @@ function DriftingGlobe({
     };
   }, [gl, blob]);
   const hoverRef = React.useRef<THREE.Group>(null);
+  const wearRef = React.useRef<THREE.Group>(null);
   // Middle of crown + S:t Erik together (top of crown to his chin), in
   // hover-group units; the glitch centres this where the crown was.
   const glitchMid = React.useMemo(() => {
@@ -589,10 +598,20 @@ function DriftingGlobe({
       const glitch = isGlitching(glitchRef.current);
       const g = glitch ? GLITCH_SCALE : 1;
       hover.scale.setScalar(g);
-      const lift = glitch && GLITCH_SCALE !== 1 ? -glitchMid * g * GLITCH_LIFT : 0;
+      const lift = glitch
+        ? GLITCH_SCALE !== 1
+          ? -glitchMid * g * GLITCH_LIFT
+          : crownHeight * 1.08 * GLITCH_RAISE
+        : 0;
       hover.position.y = lift + Math.sin(t * UFO_BOB_SPEED) * UFO_BOB;
       hover.rotation.x = Math.sin(t * UFO_ROCK_SPEED) * UFO_ROCK;
       hover.rotation.z = Math.cos(t * UFO_ROCK_SPEED * 0.8) * UFO_ROCK;
+    }
+    const wear = wearRef.current;
+    if (wear) {
+      const glitch = isGlitching(glitchRef.current);
+      wear.rotation.x = glitch ? -CROWN_WEAR_TILT : 0;
+      wear.position.y = crownBottom * 1.08 + (glitch ? crownHeight * 1.08 * CROWN_WEAR_LIFT : 0);
     }
     bodyMaterials.forEach((mat) => {
       mat.opacity = CROWN_OPACITY * fade;
@@ -669,10 +688,16 @@ function DriftingGlobe({
             fadeRef={fadeRef}
           />
         </React.Suspense>
-        <group ref={groupRef} scale={1.08}>
-          <primitive object={blob} />
-          <group ref={ringRef}>
-            <primitive object={letters} />
+        {/* Worn-crown pose for the glitch: tilts back around the middle of
+            its base and moves up a little, so it sits on S:t Erik's head. */}
+        <group ref={wearRef} position={[0, crownBottom * 1.08, 0]}>
+          <group position={[0, -crownBottom * 1.08, 0]}>
+            <group ref={groupRef} scale={1.08}>
+              <primitive object={blob} />
+              <group ref={ringRef}>
+                <primitive object={letters} />
+              </group>
+            </group>
           </group>
         </group>
       </group>
