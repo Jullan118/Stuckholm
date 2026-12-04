@@ -4,7 +4,7 @@ import { useGLTF } from "@react-three/drei";
 import { makeOutlineMaterial } from "@/lib/inkMaterial";
 import { applyHoloMaterial } from "@/lib/holoMaterial";
 import { bakeToneMap, makeWovenMaterial } from "@/lib/wovenMaterial";
-import GravityGrid, { type Well } from "./GravityGrid";
+import GravityGrid, { type Crater, type Well } from "./GravityGrid";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -151,6 +151,24 @@ const CROWN_WELLS: Well[] = [
     bowl: { flat: BOWL_FLAT_RADIUS, outer: BOWL_OUTER_RADIUS },
   },
 ];
+// The crater the crown grows out of (after Julia's reference): from the
+// landscape the net sinks into a soft bowl, then curves up to meet the
+// crown's foot, where it wraps round it. Close to the crown the lines become
+// circles and spokes that follow this shape; further out they blend back into
+// the square grid. Heights are in the grid's own units (0 = the landscape).
+const GRID_Y = 1.27 * SCENE_SIZE;
+const CROWN_CRATER: Crater = {
+  center: BOWL_CENTER,
+  footRadius: CROWN_FOOT_RADIUS * 1.04, // just outside the foot
+  footHeight: CROWN_FOOT_Y - GRID_Y + 1.5, // a touch above the foot's edge
+  troughRadius: CROWN_FOOT_RADIUS * 1.55,
+  troughHeight: CROWN_FOOT_Y - GRID_Y - 12, // bowl floor, below the foot
+  outerRadius: CROWN_FOOT_RADIUS * 3.2,
+  rings: 18,
+  spokes: 72,
+  blendIn: CROWN_FOOT_RADIUS * 1.7,
+  blendOut: CROWN_FOOT_RADIUS * 2.9,
+};
 // Soft waves over the whole landscape (after Julia's reference picture):
 // height, and distance between crests, in units of WAVE_UNIT (world units).
 const WAVE_UNIT = 26.6;
@@ -1244,6 +1262,7 @@ export function StuckholmGlobe({
         <HideInGlitch glitchRef={containerRef}>
         <GravityGrid
           wells={backgroundOnly ? [MAIN_WELL] : CROWN_WELLS}
+          crater={backgroundOnly ? undefined : CROWN_CRATER}
           waves={
             backgroundOnly
               ? undefined
@@ -1256,8 +1275,8 @@ export function StuckholmGlobe({
                   // landscape.
                   calm: {
                     center: BOWL_CENTER,
-                    inner: BOWL_FLAT_RADIUS * 1.5,
-                    outer: BOWL_OUTER_RADIUS * 1.1,
+                    inner: CROWN_CRATER.outerRadius * 0.85,
+                    outer: CROWN_CRATER.outerRadius * 1.3,
                   },
                 }
           }
@@ -1268,7 +1287,7 @@ export function StuckholmGlobe({
           depth={
             backgroundOnly
               ? 10.12 * SCENE_SIZE * DIP_DEPTH_SCALE
-              : CROWN_WELLS[0].depth
+              : -CROWN_CRATER.troughHeight
           }
           falloff={11.4 * SCENE_SIZE * DIP_SCALE}
           position={GRID_POS}

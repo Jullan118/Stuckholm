@@ -75,6 +75,11 @@ type GravityGridProps = {
   /** Soft waves over the whole net, like gentle hills or a swell at sea.
    *  amplitude: height of the waves (world units); wavelength: distance from
    *  one crest to the next. */
+  /** Local crater around a crown-like object: the net dips into a soft bowl
+   *  and then curves up to meet the object's foot. Close to the object the
+   *  lines turn into circles and spokes that follow the bowl; further out
+   *  they blend back into the square grid. All in the grid's own units. */
+  crater?: Crater;
   waves?: {
     amplitude: number;
     wavelength: number;
@@ -83,6 +88,46 @@ type GravityGridProps = {
     calm?: { center: [number, number]; inner: number; outer: number };
   };
 };
+
+export type Crater = {
+  center: [number, number];
+  /** Radius of the object's foot, and the net's height there (meets the foot). */
+  footRadius: number;
+  footHeight: number;
+  /** Lowest point of the bowl: its radius and height. */
+  troughRadius: number;
+  troughHeight: number;
+  /** Where the bowl has risen back to the landscape (height 0). */
+  outerRadius: number;
+  /** Circle lines and spokes in the crater. */
+  rings: number;
+  spokes: number;
+  /** The square grid fades out between these radii (fully gone inside
+   *  `blendIn`), while the circles fade out between the same radii outwards. */
+  blendIn: number;
+  blendOut: number;
+};
+
+const smooth = (t: number) => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+
+/** Height of a crater at distance r from its centre (0 outside it). */
+export function craterHeight(r: number, c: Crater): number {
+  if (r <= c.footRadius) return c.footHeight;
+  if (r <= c.troughRadius) {
+    // Up from the trough to the foot: concave, curving up towards the object.
+    const t = (r - c.footRadius) / (c.troughRadius - c.footRadius);
+    return c.troughHeight + (c.footHeight - c.troughHeight) * (1 - t) * (1 - t);
+  }
+  if (r <= c.outerRadius) {
+    // Back out of the bowl to the landscape, in one soft curve.
+    const t = (r - c.troughRadius) / (c.outerRadius - c.troughRadius);
+    return c.troughHeight * 0.5 * (1 + Math.cos(Math.PI * t));
+  }
+  return 0;
+}
 
 /** Height of the soft waves at (x, z): a few overlapping swells. */
 export function waveAt(x: number, z: number, amplitude: number, wavelength: number): number {
@@ -117,13 +162,17 @@ export default function GravityGrid({
   position = [0, 0.4, 0],
   rotation = [0, 0, 0],
   waves,
+  crater,
 }: GravityGridProps) {
   const { points, colors } = useMemo(() => {
     const step = size / divisions;
     const half = size / 2;
     const n = divisions + 1;
 
+    const craterR = (x: number, z: number) =>
+      crater ? Math.hypot(x - crater.center[0], z - crater.center[1]) : Infinity;
     const heightAt = (x: number, z: number) => {
+      if (crater) return craterHeight(craterR(x, z), crater);
       if (wells) return dipAt(x, z, wells);
       const dx = x - wellCenter[0];
       const dz = z - wellCenter[1];
@@ -148,7 +197,9 @@ export default function GravityGrid({
       const t = (z + half) / size;
       const depthT = Math.pow(t, 1.4);
       // How far the grid has sunk here: 0 at the rim, 1 at the bottom of the well.
-      const sink = Math.min(1, Math.max(0, -heightAt(x, z) / depth));
+      const sink = crater
+        ? 1 - smooth((craterR(x, z) - crater.footRadius) / (crater.outerRadius - crater.footRadius))
+        : Math.min(1, Math.max(0, -heightAt(x, z) / depth));
       const v = 0.85 * sink + 0.25 * depthT;
       return farBrightness + (1 - farBrightness) * Math.min(1, v);
     };
@@ -170,8 +221,11 @@ export default function GravityGrid({
       if (clearRadius > 0 && inside(a) && inside(b)) return;
       if (clearHalf > 0 && inBox(a) && inBox(b)) return;
       pts.push(a, b);
-      const sa = shade(a[0], a[2]) * fadeAt(a);
-      const sb = shade(b[0], b[2]) * fadeAt(b);
+      const squareFade = (p: [number, number, number]) =>
+        crater ? smooth((craterR(p[0], p[2]) - crater.blendIn) / (crater.blendOut - crater.blendIn)) : 1;
+      if (crater && squareFade(a) === 0 && squareFade(b) === 0) return;
+      const sa = shade(a[0], a[2]) * fadeAt(a) * squareFade(a);
+      const sb = shade(b[0], b[2]) * fadeAt(b) * squareFade(b);
       cols.push([sa, sa, sa], [sb, sb, sb]);
     };
 
@@ -182,8 +236,50 @@ export default function GravityGrid({
         if (j < n - 1) pushSeg(v, vertex(i, j + 1));
       }
     }
+    // Crater: circles and spokes that follow the bowl, bright near the
+    // object, fading out where the square grid takes over.
+    if (crater) {
+      const c = crater;
+      const polarPoint = (r: number, a: number): [number, number, number] => {
+        const x = c.center[0] + Math.cos(a) * r;
+        const z = c.center[1] + Math.sin(a) * r;
+        return [x, craterHeight(r, c), z];
+      };
+      const polarShade = (r: number, p: [number, number, number]) =>
+        shade(p[0], p[2]) * (1 - smooth((r - c.blendIn) / (c.blendOut - c.blendIn)));
+      const pushPolar = (ra: number, aa: number, rb: number, ab: number) => {
+        const pa = polarPoint(ra, aa);
+        const pb = polarPoint(rb, ab);
+        const sa = polarShade(ra, pa);
+        const sb = polarShade(rb, pb);
+        if (sa <= 0.001 && sb <= 0.001) return;
+        pts.push(pa, pb);
+        cols.push([sa, sa, sa], [sb, sb, sb]);
+      };
+      const segs = 160;
+      // Circles: closer together near the foot, where the bowl curves most.
+      for (let k = 0; k < c.rings; k++) {
+        const f = (k + 0.5) / c.rings;
+        const r = c.footRadius + (c.blendOut - c.footRadius) * Math.pow(f, 1.35);
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2;
+          const a1 = ((i + 1) / segs) * Math.PI * 2;
+          pushPolar(r, a0, r, a1);
+        }
+      }
+      // Spokes, from the foot outwards.
+      const steps = 40;
+      for (let k = 0; k < c.spokes; k++) {
+        const a = (k / c.spokes) * Math.PI * 2;
+        for (let i = 0; i < steps; i++) {
+          const r0 = c.footRadius + ((c.blendOut - c.footRadius) * i) / steps;
+          const r1 = c.footRadius + ((c.blendOut - c.footRadius) * (i + 1)) / steps;
+          pushPolar(r0, a, r1, a);
+        }
+      }
+    }
     return { points: pts, colors: cols };
-  }, [size, divisions, depth, falloff, farBrightness, clearRadius, clearCenter, clearFade, clearHalf, wellCenter, wells, waves]);
+  }, [crater, size, divisions, depth, falloff, farBrightness, clearRadius, clearCenter, clearFade, clearHalf, wellCenter, wells, waves]);
 
   return (
     <Line
