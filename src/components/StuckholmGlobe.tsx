@@ -740,11 +740,8 @@ function DriftingGlobe({
     const drag = dragRef.current;
     if (drag.dragging) {
       yawRef.current += drag.deltaX * DRAG_SPEED;
-      pitchRef.current = THREE.MathUtils.clamp(
-        pitchRef.current + drag.deltaY * DRAG_SPEED,
-        -PITCH_LIMIT,
-        PITCH_LIMIT
-      );
+      // Only turning round (left/right). Tipping the crown up/down by
+      // dragging (around the X axis) is switched off.
       drag.deltaX = 0;
       drag.deltaY = 0;
     } else {
