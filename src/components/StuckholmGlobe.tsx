@@ -19,6 +19,9 @@ const CROWN_SIZE = 1.38;
 const CROWN_OPACITY = 0.7;
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
 const CROWN_LEAN = 0;
+// Height of the text ring's bottom above the crown's bottom edge, in crown
+// heights (0 = same line as the crown's base).
+const CROWN_TEXT_LIFT = 0;
 // Same look as the globe had: light grey, matt, no shine, and see-through
 // enough that the grid shows behind it. Roughness 0 = mirror, 1 = fully matt.
 const CROWN_ROUGHNESS = 0.8;
@@ -238,6 +241,16 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     mat.depthWrite = true;
     mesh.material = mat;
   });
+
+  // Lower the letter ring so the bottom of the text lines up with the bottom
+  // edge of the crown. CROWN_TEXT_LIFT moves it up from there (in crown
+  // heights; 0 = text bottom on the crown's bottom edge).
+  crown.updateMatrixWorld(true);
+  letters.updateMatrixWorld(true);
+  const crownBottom = new THREE.Box3().setFromObject(crown).min.y;
+  const crownHeight = size.y * scale;
+  const lettersBottom = new THREE.Box3().setFromObject(letters).min.y;
+  letters.position.y += crownBottom - lettersBottom + crownHeight * CROWN_TEXT_LIFT;
 
   const holder = new THREE.Group();
   holder.add(crown);
