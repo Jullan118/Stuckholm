@@ -14,8 +14,8 @@ export const BLOB_MODEL_URL: string =
 // exactly as it orbited the globe.
 export const CROWN_MODEL_URL: string =
   (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown.glb";
-// Crown width compared with the globe's (1 = as wide as the globe was; 1.2 = 20 % larger).
-const CROWN_SIZE = 1.2;
+// Crown width compared with the globe's (1 = as wide as the globe was; 1.38 = 20 % and then 15 % larger).
+const CROWN_SIZE = 1.38;
 // How opaque the crown is at the top of the page (0.9 = 10 % transparent).
 const CROWN_OPACITY = 0.9;
 const BLOB_RADIUS = 3.2; // 20 % mindre än 4.0
