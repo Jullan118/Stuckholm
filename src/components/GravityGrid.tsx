@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Line } from '@react-three/drei';
 
 /** One dip in the grid. Several can sit side by side, each pulling the net down. */
@@ -81,6 +81,8 @@ type GravityGridProps = {
    *  they blend back into the square grid. All in the grid's own units. */
   crater?: Crater;
   funnel?: Funnel;
+  /** Let the scene's fog (mist) fade the lines with distance. */
+  fog?: boolean;
   waves?: {
     amplitude: number;
     wavelength: number;
@@ -195,6 +197,7 @@ export default function GravityGrid({
   waves,
   crater,
   funnel,
+  fog = false,
 }: GravityGridProps) {
   const { points, colors } = useMemo(() => {
     const step = size / divisions;
@@ -330,8 +333,19 @@ export default function GravityGrid({
     return { points: pts, colors: cols };
   }, [crater, funnel, size, divisions, depth, falloff, farBrightness, clearRadius, clearCenter, clearFade, clearHalf, wellCenter, wells, waves]);
 
+  // drei's Line material ignores the scene's fog unless told to use it.
+  const lineRef = useRef<any>(null);
+  useEffect(() => {
+    const mat = lineRef.current?.material;
+    if (mat) {
+      mat.fog = fog;
+      mat.needsUpdate = true;
+    }
+  }, [fog, points]);
+
   return (
     <Line
+      ref={lineRef}
       points={points}
       segments
       color={color}

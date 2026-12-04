@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
+import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import { makeOutlineMaterial } from "@/lib/inkMaterial";
 import { applyHoloMaterial } from "@/lib/holoMaterial";
 import { bakeToneMap, makeWovenMaterial } from "@/lib/wovenMaterial";
@@ -32,6 +33,22 @@ const CROWN_LIFT = 5.5;
 // Height of the text ring's bottom above the crown's bottom edge, in crown
 // heights (0 = same line as the crown's base).
 const CROWN_TEXT_LIFT = 0;
+// Light and air, after Julia's reference picture:
+// Faint white fill in the orbiting letters (0 = outlines only).
+const LETTER_FILL = 0.1;
+// Soft glow (bloom) round bright things: the crown's light lines, the letters,
+// the grid where it gathers at the crown's foot. Only things brighter than
+// BLOOM_THRESHOLD glow; keep intensity low so it doesn't turn neon.
+const BLOOM_INTENSITY = 0.45;
+const BLOOM_THRESHOLD = 0.75;
+const BLOOM_RADIUS = 0.35;
+// Mist further away on the grid: lines fade into a dark grey haze between
+// these distances from the camera (the crown is about 185 away).
+const MIST_COLOR = "#141517";
+const MIST_NEAR = 260;
+const MIST_FAR = 820;
+// A soft band of haze along the horizon (0 = none).
+const HORIZON_HAZE = 0.05;
 
 // UFO hover: the crown bobs up and down and rocks gently, like a saucer
 // hanging in the air, with a faint beam of light shining down from it.
@@ -366,6 +383,21 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
 
   letters.traverse((child) => {
     child.renderOrder = 2;
+    // The letters get a faint white fill (they were outlines only), so they
+    // read as frosted light like in Julia's reference; their edge lines
+    // glow through the bloom.
+    const mesh = child as THREE.Mesh;
+    if (mesh.isMesh) {
+      mesh.material = new THREE.MeshBasicMaterial({
+        color: "#ffffff",
+        transparent: true,
+        opacity: LETTER_FILL,
+        depthWrite: false,
+        fog: false,
+      });
+    }
+    const line = child as THREE.LineSegments;
+    if (line.isLineSegments) (line.material as THREE.LineBasicMaterial).fog = false;
   });
 
   if (CROWN_MATERIAL === "holo") {
@@ -780,6 +812,53 @@ function DriftingGlobe({
 // Outline of an eight-point compass sparkle: long spikes on the main axes,
 // shorter ones on the diagonals, and concave sides between them.
 // Fades the background from night-sky navy to white as scroll progresses.
+// A soft band of grey haze along the horizon, far behind the grid, so the
+// landscape seems to disappear into mist. Fades out with the dark sky.
+function HorizonHaze({ progress }: { progress: number }) {
+  const material = React.useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+        uniforms: {
+          uColor: { value: new THREE.Color("#9aa0a8") },
+          uStrength: { value: HORIZON_HAZE },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uStrength;
+          varying vec2 vUv;
+          void main() {
+            // Strongest a little below the middle (the horizon), soft above
+            // and below; soft at the far left and right too.
+            float y = (vUv.y - 0.45) / 0.22;
+            float band = exp(-y * y);
+            float x = abs(vUv.x - 0.5) * 2.0;
+            band *= 1.0 - smoothstep(0.7, 1.0, x);
+            gl_FragColor = vec4(uColor, band * uStrength);
+            #include <colorspace_fragment>
+          }`,
+      }),
+    []
+  );
+  React.useEffect(() => {
+    material.uniforms.uStrength.value = HORIZON_HAZE * (1 - THREE.MathUtils.clamp(progress, 0, 1));
+  }, [progress, material]);
+  // Just beyond the far edge of the grid, facing the camera.
+  return (
+    <mesh position={[0, -10, -620]} material={material} renderOrder={-1}>
+      <planeGeometry args={[3200, 420]} />
+    </mesh>
+  );
+}
+
 function SceneBackground({ progress }: { progress: number }) {
   const { scene } = useThree();
   const colorRef = React.useRef(new THREE.Color().copy(SKY_DARK));
@@ -928,6 +1007,7 @@ function Starfield({ progress }: { progress: number }) {
             transparent: true,
             depthWrite: false,
             opacity: s.brightness,
+            fog: false, // stars stay clear above the mist
           })
       ),
     [stars]
@@ -961,6 +1041,7 @@ function Starfield({ progress }: { progress: number }) {
   const dotMaterial = React.useMemo(
     () =>
       new THREE.PointsMaterial({
+        fog: false,
         color: STAR,
         size: 2.2,
         sizeAttenuation: false,
@@ -1090,7 +1171,7 @@ function SkyField({
         transparent: true,
         depthWrite: false,
       }),
-      line: new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true }),
+      line: new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true, fog: false }),
     }),
     []
   );
@@ -1247,6 +1328,8 @@ export function StuckholmGlobe({
         <directionalLight position={[-8, 7, 6]} intensity={CROWN_KEY_LIGHT} />
         <directionalLight position={[9, 2, 4]} intensity={CROWN_FILL_LIGHT} />
         <SceneBackground progress={scrollProgress} />
+        {!backgroundOnly && <fog attach="fog" args={[MIST_COLOR, MIST_NEAR, MIST_FAR]} />}
+        {!backgroundOnly && <HorizonHaze progress={scrollProgress} />}
         <SkyField progress={scrollProgress} />
         {!backgroundOnly && (
           <SkyField progress={scrollProgress} elMin={GLITCH_SKY_EL_MIN} elMax={SKY_EL_MIN} onlyInGlitch={containerRef} />
@@ -1261,6 +1344,7 @@ export function StuckholmGlobe({
         <GravityGrid
           wells={backgroundOnly ? [MAIN_WELL] : CROWN_WELLS}
           funnel={backgroundOnly ? undefined : CROWN_FUNNEL}
+          fog={!backgroundOnly}
           waves={
             backgroundOnly
               ? undefined
@@ -1297,6 +1381,17 @@ export function StuckholmGlobe({
           opacity={0.45 * (1 - scrollProgress)}
         />
         </HideInGlitch>
+        {!backgroundOnly && (
+          <EffectComposer multisampling={0} frameBufferType={THREE.UnsignedByteType}>
+            <Bloom
+              mipmapBlur
+              intensity={BLOOM_INTENSITY}
+              luminanceThreshold={BLOOM_THRESHOLD}
+              luminanceSmoothing={0.25}
+              radius={BLOOM_RADIUS}
+            />
+          </EffectComposer>
+        )}
       </Canvas>
     </div>
   );

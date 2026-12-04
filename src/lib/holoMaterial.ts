@@ -12,8 +12,8 @@ export const HOLO = {
   // Glass body: how see-through it is (0 = invisible, 1 = solid) where it
   // faces the viewer, and at its edges (glass gets more solid at grazing
   // angles).
-  bodyAlpha: 0.3,
-  edgeAlpha: 0.75,
+  bodyAlpha: 0.2,
+  edgeAlpha: 0.6,
   glass: "#a7acb3", // tint of the glass (grey; the dark comes from the see-through)
   // Thin light lines along sharp edges and ornaments: strength and how
   // sharp an edge must be before it lights up.
