@@ -26,9 +26,9 @@ const CROWN_TEXT_LIFT = 0;
 
 // UFO hover: the crown bobs up and down and rocks gently, like a saucer
 // hanging in the air, with a faint beam of light shining down from it.
-const UFO_BOB = 0.35; // how far up and down (in globe radii, ~1.8 = globe radius)
+const UFO_BOB = 0; // was 0.35; 0 = no up-and-down, only spin // how far up and down (in globe radii, ~1.8 = globe radius)
 const UFO_BOB_SPEED = 0.9; // radians per second (one bob in about 7 s)
-const UFO_ROCK = 0.05; // how far it rocks (radians, ~3 degrees)
+const UFO_ROCK = 0; // was 0.05; 0 = no rocking // how far it rocks (radians, ~3 degrees)
 const UFO_ROCK_SPEED = 0.6;
 const UFO_BEAM = true; // false = no light beam
 const UFO_BEAM_OPACITY = 0.22; // brightest part of the beam, right under the crown
