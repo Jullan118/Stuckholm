@@ -402,28 +402,42 @@ export default function GravityGrid({
     return { points: pts, colors: cols };
   }, [crater, funnel, size, divisions, depth, falloff, farBrightness, clearRadius, clearCenter, clearFade, clearHalf, wellCenter, wells, waves]);
 
-  // drei's Line material ignores the scene's fog unless told to use it.
-  const lineRef = useRef<any>(null);
-  useEffect(() => {
-    const mat = lineRef.current?.material;
-    if (mat) {
-      mat.fog = fog;
-      mat.needsUpdate = true;
+  // The grid is drawn in several smaller pieces: one huge instanced line
+  // object (58,000 pieces) failed on Apple's Metal graphics.
+  const CHUNK = 12000;
+  const chunks = useMemo(() => {
+    const list: { pts: [number, number, number][]; cols: [number, number, number][] }[] = [];
+    for (let i = 0; i < points.length; i += CHUNK * 2) {
+      list.push({ pts: points.slice(i, i + CHUNK * 2), cols: colors.slice(i, i + CHUNK * 2) });
     }
-  }, [fog, points]);
+    return list;
+  }, [points, colors]);
+
+  // drei's Line material ignores the scene's fog unless told to use it.
+  const groupRef = useRef<any>(null);
+  useEffect(() => {
+    groupRef.current?.traverse((child: any) => {
+      if (child.material) {
+        child.material.fog = fog;
+        child.material.needsUpdate = true;
+      }
+    });
+  }, [fog, chunks]);
 
   return (
-    <Line
-      ref={lineRef}
-      points={points}
-      segments
-      color={color}
-      vertexColors={colors}
-      lineWidth={lineWidth}
-      transparent
-      opacity={opacity}
-      position={position}
-      rotation={rotation}
-    />
+    <group ref={groupRef} position={position} rotation={rotation}>
+      {chunks.map((c, i) => (
+        <Line
+          key={i}
+          points={c.pts}
+          segments
+          color={color}
+          vertexColors={c.cols}
+          lineWidth={lineWidth}
+          transparent
+          opacity={opacity}
+        />
+      ))}
+    </group>
   );
 }

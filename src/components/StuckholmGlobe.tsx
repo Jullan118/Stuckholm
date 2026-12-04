@@ -214,6 +214,20 @@ const CROWN_FUNNEL: Funnel = {
 const WAVE_UNIT = 26.6;
 const GRID_WAVE_HEIGHT = 0.38;
 const GRID_WAVE_LENGTH = 7.5;
+// Made once, here, not inside the render: a new object on every render made
+// the grid rebuild its 58,000 line pieces all the time, which Apple's
+// graphics refused to draw (the grid vanished on Macs).
+const HOME_WAVES = {
+  amplitude: WAVE_UNIT * GRID_WAVE_HEIGHT,
+  wavelength: WAVE_UNIT * GRID_WAVE_LENGTH,
+  // Waves roll right up to the crown's hollow, as in the drawing.
+  calm: {
+    center: BOWL_CENTER,
+    inner: CROWN_FOOT_RADIUS * 1.5,
+    outer: CROWN_FOOT_RADIUS * 2.4,
+  },
+};
+const BACKDROP_WELLS: Well[] = [MAIN_WELL];
 // Camera: low and level, with the horizon visible behind the globe (the version the user preferred).
 const CAM_X = 0;
 // Camera height. Raised (was 26.4) so you look down into the crown's hollow,
@@ -1465,27 +1479,10 @@ export function StuckholmGlobe({
             och försvinner helt under glitchen. */}
         <HideInGlitch glitchRef={containerRef}>
         <GravityGrid
-          wells={backgroundOnly ? [MAIN_WELL] : CROWN_WELLS}
+          wells={backgroundOnly ? BACKDROP_WELLS : CROWN_WELLS}
           funnel={backgroundOnly ? undefined : CROWN_FUNNEL}
           fog={!backgroundOnly}
-          waves={
-            backgroundOnly
-              ? undefined
-              : {
-                  amplitude: WAVE_UNIT * GRID_WAVE_HEIGHT,
-                  wavelength: WAVE_UNIT * GRID_WAVE_LENGTH,
-                  // Calm right around the crown, so only its own dip shapes
-                  // the net there.
-                  // No waves in the bowl; they fade in where it meets the
-                  // landscape.
-                  calm: {
-                    center: BOWL_CENTER,
-                    // Waves roll right up to the plateau, as in the drawing.
-                    inner: CROWN_FOOT_RADIUS * 1.5,
-                    outer: CROWN_FOOT_RADIUS * 2.4,
-                  },
-                }
-          }
+          waves={backgroundOnly ? undefined : HOME_WAVES}
           size={303.6 * SCENE_SIZE}
           divisions={backgroundOnly ? 88 : 170}
           // Lines glow where the net sinks; measured against the deepest
