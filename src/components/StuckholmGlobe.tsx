@@ -22,6 +22,9 @@ const CROWN_SIZE = 1.38;
 const CROWN_OPACITY = 0.9;
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
 const CROWN_LEAN = 0;
+// Lifts the crown (with its letter ring) above the grid, in world units
+// (2.75 = about 20 px on a 1400 x 850 window).
+const CROWN_LIFT = 2.75;
 // Height of the text ring's bottom above the crown's bottom edge, in crown
 // heights (0 = same line as the crown's base).
 const CROWN_TEXT_LIFT = 0;
@@ -129,12 +132,12 @@ const CROWN_RING_RADIUS = (3.2 / Math.sqrt(3)) * 1.08 * 2.17 * SCENE_SIZE * 1.38
 // Share of the old dip's depth in the wide bowl and in the ring under the crown.
 // How heavy the crown is compared with the globe that was here before
 // (1 = as heavy; 0.5 = the whole dip half as deep). A crown is lighter.
-const CROWN_GRAVITY = 0.6;
-const WIDE_BOWL_SHARE = 0.45;
-const CROWN_RING_SHARE = 0.5;
+const CROWN_GRAVITY = 0.7;
+const WIDE_BOWL_SHARE = 0.35;
+const CROWN_RING_SHARE = 0.7;
 // Width of the ring's trough, compared with the crown's radius (smaller =
 // narrower trough and a higher bump in the middle).
-const CROWN_RING_WIDTH = 1.0;
+const CROWN_RING_WIDTH = 0.85;
 const CROWN_WELLS: Well[] = [
   { ...MAIN_WELL, depth: MAIN_WELL.depth * WIDE_BOWL_SHARE * CROWN_GRAVITY },
   {
@@ -695,7 +698,7 @@ function DriftingGlobe({
   return (
     // Outer group: the lean (30 degrees to the right) and 10 % larger size.
     // The inner group keeps the drag and spin.
-    <group position={[0, 14, 3.8]} rotation={[0, 0, CROWN_LEAN]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
+    <group position={[0, 14 + CROWN_LIFT, 3.8]} rotation={[0, 0, CROWN_LEAN]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
       {/* Hover group: the UFO bob and rock. The spin and drag sit inside it. */}
       <group ref={hoverRef}>
         {UFO_BEAM && (
