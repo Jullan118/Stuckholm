@@ -17,6 +17,11 @@ const CROWN_URL =
   process.env.THEME_CROWN_URL ||
   "https://raw.githubusercontent.com/Jullan118/Stuckholm/main/public/models/crown.glb";
 
+// S:t Erik (shown in the glitch), served the same way.
+const ERIK_URL =
+  process.env.THEME_ERIK_URL ||
+  "https://raw.githubusercontent.com/Jullan118/Stuckholm/main/public/models/st-erik.glb";
+
 execSync("npx vite build --config vite.theme.config.ts", {
   stdio: "inherit",
   env: {
@@ -24,6 +29,7 @@ execSync("npx vite build --config vite.theme.config.ts", {
     VITE_USE_HASH_ROUTER: "1",
     VITE_BLOB_MODEL_URL: GLOBE_URL,
     VITE_CROWN_MODEL_URL: CROWN_URL,
+    VITE_ERIK_MODEL_URL: ERIK_URL,
   },
 });
 

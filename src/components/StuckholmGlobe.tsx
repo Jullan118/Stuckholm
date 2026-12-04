@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useGLTF, useTexture } from "@react-three/drei";
-import stErikFaceUrl from "@/assets/home/st-erik-face.png?inline";
+import { useGLTF } from "@react-three/drei";
+import { makeInkMaterial, makeOutlineMaterial } from "@/lib/inkMaterial";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
 
@@ -41,19 +41,23 @@ const GLITCH_CYCLE_MS = 20000;
 const GLITCH_FROM = 0.052;
 const GLITCH_TO = 0.078;
 // Head width compared with the crown's width (his hair is wider than the crown).
-const ERIK_WIDTH = 1.0;
+const ERIK_WIDTH = 1.15;
 // During the glitch, the crown and S:t Erik shrink together and move up so
 // all of him fits on screen (1 = no change).
 const GLITCH_SCALE = 0.55;
 // How much of the way the glitch moves them up to centre (1 = fully centred
 // in 3D; lower = they sit lower on screen, since the camera looks down).
 const GLITCH_LIFT = 0.55;
-// Height / width of the head picture (st-erik-face.png is 512 x 556).
-const ERIK_ASPECT = 556 / 512;
-// Where the top of his head sits, from the crown's base (in crown heights).
-// Negative = below the base; the crown's front edge still hides his hair
-// top, because the camera looks down on the crown a little.
-const ERIK_INSIDE = 0.1;
+// Julia's 3D model of S:t Erik (st-erik.glb). Its size in its own units
+// (metres): hair width and height from neck base to top of head, and the
+// height where the crown sits (forehead, just above the eyebrows).
+export const ERIK_MODEL_URL: string =
+  (import.meta.env.VITE_ERIK_MODEL_URL as string | undefined) || "/models/st-erik.glb";
+const ERIK_MODEL_WIDTH = 0.14;
+const ERIK_MODEL_HEIGHT = 0.197;
+const ERIK_CROWN_AT = 0.165;
+// Outline thickness around him, in model metres.
+const ERIK_OUTLINE = 0.0012;
 // Same look as the globe had: light grey, matt, no shine, and see-through
 // enough that the grid shows behind it. Roughness 0 = mirror, 1 = fully matt.
 const CROWN_ROUGHNESS = 0.8;
@@ -117,6 +121,7 @@ const STAR = "#ffffff";
 
 useGLTF.preload(BLOB_MODEL_URL);
 useGLTF.preload(CROWN_MODEL_URL);
+useGLTF.preload(ERIK_MODEL_URL);
 
 // The 16 "Raven" meshes are the letters; everything else is the blob.
 // three.js turns spaces into underscores, so match on the prefix.
@@ -303,11 +308,12 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
 // The UFO's light beam: an open cone under the crown, brightest at the top
 // and fading to nothing at the bottom. Added on top (additive), so it only
 // ever brightens what is behind it.
-function UfoBeam({ top, radius, length, fadeRef }: {
+function UfoBeam({ top, radius, length, fadeRef, glitchRef }: {
   top: number;
   radius: number;
   length: number;
   fadeRef: React.MutableRefObject<number>;
+  glitchRef: React.RefObject<HTMLDivElement>;
 }) {
   const material = React.useMemo(
     () =>
@@ -347,7 +353,9 @@ function UfoBeam({ top, radius, length, fadeRef }: {
   );
   useFrame((state) => {
     material.uniforms.uTime.value = state.clock.elapsedTime;
-    material.uniforms.uOpacity.value = UFO_BEAM_OPACITY * fadeRef.current;
+    // Off during the glitch, so it doesn't light up S:t Erik's forehead.
+    const off = isGlitching(glitchRef.current);
+    material.uniforms.uOpacity.value = off ? 0 : UFO_BEAM_OPACITY * fadeRef.current;
   });
   return (
     <mesh position={[0, top - length / 2, 0]} material={material}>
@@ -383,55 +391,55 @@ function HideInGlitch({ glitchRef, children }: {
 // camera and sits inside the crown, so the crown's front edge covers the top
 // of his hair like a real crown on a head.
 function StErik({
-  top,
+  crownBase,
   width,
   glitchRef,
   fadeRef,
 }: {
-  top: number;
+  crownBase: number;
   width: number;
   glitchRef: React.RefObject<HTMLDivElement>;
   fadeRef: React.MutableRefObject<number>;
 }) {
-  const texture = useTexture(stErikFaceUrl);
-  const meshRef = React.useRef<THREE.Mesh>(null);
-  const image = texture.image as { width: number; height: number };
-  const height = (width * image.height) / image.width;
-  React.useEffect(() => {
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.needsUpdate = true;
-  }, [texture]);
+  const gltf = useGLTF(ERIK_MODEL_URL);
+  const rootRef = React.useRef<THREE.Group>(null);
+  const scale = width / ERIK_MODEL_WIDTH;
+
+  // Julia's 3D head with the "ink" look (grey with black lines and shadows,
+  // like the coat of arms), plus a thin black outline around it.
+  const { model, material } = React.useMemo(() => {
+    const model = gltf.scene.clone(true);
+    const material = makeInkMaterial();
+    const meshes: THREE.Mesh[] = [];
+    model.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) meshes.push(child as THREE.Mesh);
+    });
+    meshes.forEach((mesh) => {
+      mesh.material = material;
+      mesh.add(new THREE.Mesh(mesh.geometry, makeOutlineMaterial(ERIK_OUTLINE)));
+    });
+    return { model, material };
+  }, [gltf.scene]);
 
   useFrame((state) => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-    mesh.visible = isGlitching(glitchRef.current) && fadeRef.current > 0.4;
-    if (mesh.visible) mesh.lookAt(state.camera.position);
+    const root = rootRef.current;
+    if (!root) return;
+    root.visible = isGlitching(glitchRef.current) && fadeRef.current > 0.4;
+    if (!root.visible) return;
+    // Always faces the viewer, like the coat of arms.
+    root.lookAt(state.camera.position);
+    root.updateMatrixWorld(true);
+    // The pupils are placed in the model's own units (see inkMaterial.ts).
+    material.uniforms.uRootInv.value.copy(model.matrixWorld).invert();
   });
 
   return (
-    // Drawn after the grid and stars, on a cleared depth buffer, so the grid
-    // never shows through his face; the crown is drawn after him, so its
-    // front edge still sits in front of his hair.
-    <mesh
-      ref={meshRef}
-      position={[0, top - height / 2, 0]}
-      visible={false}
-      renderOrder={1}
-      onBeforeRender={(renderer) => renderer.clearDepth()}
-    >
-      <planeGeometry args={[width, height]} />
-      {/* Lit like the crown (same grey, same matt surface), so he has the
-          same tones as the crown, also in the glitch colours. */}
-      <meshStandardMaterial
-        map={texture}
-        alphaTest={0.5}
-        transparent
-        depthWrite
-        roughness={CROWN_ROUGHNESS}
-        metalness={CROWN_METALNESS}
-      />
-    </mesh>
+    // The model's height ERIK_CROWN_AT (forehead, above the eyebrows) sits at
+    // the crown's base, so he wears the crown. He is solid, so the crown's
+    // front edge (drawn after him) covers his hair, and its back is hidden.
+    <group ref={rootRef} position={[0, crownBase - ERIK_CROWN_AT * scale, 0]} visible={false}>
+      <primitive object={model} scale={scale} />
+    </group>
   );
 }
 
@@ -498,9 +506,9 @@ function DriftingGlobe({
   // hover-group units; the glitch centres this where the crown was.
   const glitchMid = React.useMemo(() => {
     const crownTop = (crownBottom + crownHeight) * 1.08;
-    const headTop = (crownBottom + crownHeight * ERIK_INSIDE) * 1.08;
-    const headHeight = crownRadius * 2 * 1.08 * ERIK_WIDTH * ERIK_ASPECT;
-    return (crownTop + headTop - headHeight) / 2;
+    const erikScale = (crownRadius * 2 * 1.08 * ERIK_WIDTH) / ERIK_MODEL_WIDTH;
+    const headBottom = crownBottom * 1.08 - ERIK_CROWN_AT * erikScale;
+    return (crownTop + headBottom) / 2;
   }, [crownBottom, crownHeight, crownRadius]);
   const fadeRef = React.useRef(1);
 
@@ -621,11 +629,12 @@ function DriftingGlobe({
             radius={crownRadius * 1.08}
             length={crownHeight * 1.08 * UFO_BEAM_LENGTH}
             fadeRef={fadeRef}
+            glitchRef={glitchRef}
           />
         )}
         <React.Suspense fallback={null}>
           <StErik
-            top={(crownBottom + crownHeight * ERIK_INSIDE) * 1.08}
+            crownBase={crownBottom * 1.08}
             width={crownRadius * 2 * 1.08 * ERIK_WIDTH}
             glitchRef={glitchRef}
             fadeRef={fadeRef}
