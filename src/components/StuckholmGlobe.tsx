@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Float, useGLTF } from "@react-three/drei";
+import { useGLTF } from "@react-three/drei";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
 
@@ -15,13 +15,23 @@ export const CROWN_MODEL_URL: string =
   (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown.glb";
 // Crown width compared with the globe's (1 = as wide as the globe was; 1.38 = 20 % and then 15 % larger).
 const CROWN_SIZE = 1.38;
-// How opaque the crown is at the top of the page (1 = solid, not see-through).
-const CROWN_OPACITY = 1;
+// How opaque the crown is at the top of the page (0.9 = 10 % transparent).
+const CROWN_OPACITY = 0.9;
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
 const CROWN_LEAN = 0;
 // Height of the text ring's bottom above the crown's bottom edge, in crown
 // heights (0 = same line as the crown's base).
 const CROWN_TEXT_LIFT = 0;
+
+// UFO hover: the crown bobs up and down and rocks gently, like a saucer
+// hanging in the air, with a faint beam of light shining down from it.
+const UFO_BOB = 0.35; // how far up and down (in globe radii, ~1.8 = globe radius)
+const UFO_BOB_SPEED = 0.9; // radians per second (one bob in about 7 s)
+const UFO_ROCK = 0.05; // how far it rocks (radians, ~3 degrees)
+const UFO_ROCK_SPEED = 0.6;
+const UFO_BEAM = true; // false = no light beam
+const UFO_BEAM_OPACITY = 0.22; // brightest part of the beam, right under the crown
+const UFO_BEAM_LENGTH = 0.9; // in crown heights
 // Same look as the globe had: light grey, matt, no shine, and see-through
 // enough that the grid shows behind it. Roughness 0 = mirror, 1 = fully matt.
 const CROWN_ROUGHNESS = 0.8;
@@ -254,9 +264,66 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
 
   const holder = new THREE.Group();
   holder.add(crown);
-  return { blob: holder, letters };
+  const crownRadius = (Math.max(size.x, size.z) * scale) / 2;
+  return { blob: holder, letters, crownBottom, crownHeight, crownRadius };
 }
 
+
+// The UFO's light beam: an open cone under the crown, brightest at the top
+// and fading to nothing at the bottom. Added on top (additive), so it only
+// ever brightens what is behind it.
+function UfoBeam({ top, radius, length, fadeRef }: {
+  top: number;
+  radius: number;
+  length: number;
+  fadeRef: React.MutableRefObject<number>;
+}) {
+  const material = React.useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: { uOpacity: { value: UFO_BEAM_OPACITY }, uTime: { value: 0 } },
+        vertexShader: `
+          varying float vH;
+          varying vec3 vNormal;
+          varying vec3 vView;
+          void main() {
+            vH = uv.y; // 1 at the top (crown), 0 at the bottom
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vView = normalize(-mv.xyz);
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: `
+          uniform float uOpacity;
+          uniform float uTime;
+          varying float vH;
+          varying vec3 vNormal;
+          varying vec3 vView;
+          void main() {
+            float flicker = 0.85 + 0.15 * sin(uTime * 2.3 + vH * 6.0);
+            // Soft sides: strongest where the cone faces the camera, fading
+            // to nothing at its outline, so it reads as light, not a surface.
+            float facing = pow(abs(dot(normalize(vNormal), normalize(vView))), 2.0);
+            float fall = vH * vH * vH;
+            gl_FragColor = vec4(vec3(1.0), uOpacity * fall * facing * flicker);
+          }`,
+      }),
+    []
+  );
+  useFrame((state) => {
+    material.uniforms.uTime.value = state.clock.elapsedTime;
+    material.uniforms.uOpacity.value = UFO_BEAM_OPACITY * fadeRef.current;
+  });
+  return (
+    <mesh position={[0, top - length / 2, 0]} material={material}>
+      <cylinderGeometry args={[radius * 0.7, radius * 1.1, length, 64, 1, true]} />
+    </mesh>
+  );
+}
 
 type DragState = { dragging: boolean; deltaX: number; deltaY: number };
 
@@ -310,10 +377,12 @@ function DriftingGlobe({
   const pitchRef = React.useRef(0);
   const gltf = useGLTF(BLOB_MODEL_URL);
   const crownGltf = useGLTF(CROWN_MODEL_URL);
-  const { blob, letters } = React.useMemo(
+  const { blob, letters, crownBottom, crownHeight, crownRadius } = React.useMemo(
     () => createCrownWithLetters(gltf.scene, crownGltf.scene),
     [gltf.scene, crownGltf.scene]
   );
+  const hoverRef = React.useRef<THREE.Group>(null);
+  const fadeRef = React.useRef(1);
 
   React.useEffect(() => {
     progressRef.current = scrollProgress;
@@ -352,6 +421,16 @@ function DriftingGlobe({
     // Fade the globe out as the page scrolls down to the white part, so it
     // is gone by the time the background is white.
     const fade = 1 - THREE.MathUtils.smoothstep(progressRef.current, 0.2, 0.9);
+    fadeRef.current = fade;
+
+    // UFO hover: bob up and down and rock gently.
+    const hover = hoverRef.current;
+    if (hover) {
+      const t = state.clock.elapsedTime;
+      hover.position.y = Math.sin(t * UFO_BOB_SPEED) * UFO_BOB;
+      hover.rotation.x = Math.sin(t * UFO_ROCK_SPEED) * UFO_ROCK;
+      hover.rotation.z = Math.cos(t * UFO_ROCK_SPEED * 0.8) * UFO_ROCK;
+    }
     bodyMaterials.forEach((mat) => {
       mat.opacity = CROWN_OPACITY * fade;
     });
@@ -404,19 +483,26 @@ function DriftingGlobe({
     }
   });
 
-  // rotationIntensity 0 stops Float's small wobble, which tilted the globe
-  // around the z axis. Float still bobs the whole thing up and down.
   return (
     // Outer group: the lean (30 degrees to the right) and 10 % larger size.
     // The inner group keeps the drag and spin.
     <group position={[0, 14, 3.8]} rotation={[0, 0, CROWN_LEAN]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
-      <group ref={groupRef} scale={1.08}>
-        <Float speed={1.5} rotationIntensity={0} floatIntensity={0.4}>
+      {/* Hover group: the UFO bob and rock. The spin and drag sit inside it. */}
+      <group ref={hoverRef}>
+        {UFO_BEAM && (
+          <UfoBeam
+            top={crownBottom * 1.08}
+            radius={crownRadius * 1.08}
+            length={crownHeight * 1.08 * UFO_BEAM_LENGTH}
+            fadeRef={fadeRef}
+          />
+        )}
+        <group ref={groupRef} scale={1.08}>
           <primitive object={blob} />
           <group ref={ringRef}>
             <primitive object={letters} />
           </group>
-        </Float>
+        </group>
       </group>
     </group>
   );
