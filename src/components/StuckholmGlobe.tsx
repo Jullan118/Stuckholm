@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
+import { useGLTF, useTexture } from "@react-three/drei";
+import stErikFaceUrl from "@/assets/home/st-erik-face.png?inline";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
 
@@ -32,6 +33,19 @@ const UFO_ROCK_SPEED = 0.6;
 const UFO_BEAM = true; // false = no light beam
 const UFO_BEAM_OPACITY = 0.22; // brightest part of the beam, right under the crown
 const UFO_BEAM_LENGTH = 0.9; // in crown heights
+
+// Glitch: for the length of the glitch, S:t Erik's head from Stockholm's
+// coat of arms appears under the crown, so he is wearing it. The timing
+// follows the CSS glitch in index.css (20 s loop, glitch at 5.1 %-6.4 %).
+const GLITCH_CYCLE_MS = 20000;
+const GLITCH_FROM = 0.051;
+const GLITCH_TO = 0.064;
+// Head width compared with the crown's width (his hair is wider than the crown).
+const ERIK_WIDTH = 1.0;
+// Where the top of his head sits, from the crown's base (in crown heights).
+// Negative = below the base; the crown's front edge still hides his hair
+// top, because the camera looks down on the crown a little.
+const ERIK_INSIDE = -0.1;
 // Same look as the globe had: light grey, matt, no shine, and see-through
 // enough that the grid shows behind it. Roughness 0 = mirror, 1 = fully matt.
 const CROWN_ROUGHNESS = 0.8;
@@ -250,6 +264,7 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
       mat.transmission = 0;
       mat.specularIntensity = 0.3;
     }
+    mesh.renderOrder = 2; // after S:t Erik's head in the glitch
     mat.transparent = true;
     mat.opacity = CROWN_OPACITY;
     mat.depthWrite = true;
@@ -265,6 +280,10 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
   const crownHeight = size.y * scale;
   const lettersBottom = new THREE.Box3().setFromObject(letters).min.y;
   letters.position.y += crownBottom - lettersBottom + crownHeight * CROWN_TEXT_LIFT;
+
+  letters.traverse((child) => {
+    child.renderOrder = 2;
+  });
 
   const holder = new THREE.Group();
   holder.add(crown);
@@ -329,6 +348,63 @@ function UfoBeam({ top, radius, length, fadeRef }: {
   );
 }
 
+// S:t Erik's head, shown only while the glitch runs. It always faces the
+// camera and sits inside the crown, so the crown's front edge covers the top
+// of his hair like a real crown on a head.
+function StErik({
+  top,
+  width,
+  glitchRef,
+  fadeRef,
+}: {
+  top: number;
+  width: number;
+  glitchRef: React.RefObject<HTMLDivElement>;
+  fadeRef: React.MutableRefObject<number>;
+}) {
+  const texture = useTexture(stErikFaceUrl);
+  const meshRef = React.useRef<THREE.Mesh>(null);
+  const image = texture.image as { width: number; height: number };
+  const height = (width * image.height) / image.width;
+  React.useEffect(() => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+  }, [texture]);
+
+  useFrame((state) => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    // Read the CSS glitch's clock, so the head shows exactly when it glitches.
+    let on = false;
+    const el = glitchRef.current;
+    const anim = el
+      ?.getAnimations()
+      .find((a) => (a as CSSAnimation).animationName === "stuck-glitch");
+    if (anim && anim.currentTime != null) {
+      const t = (Number(anim.currentTime) % GLITCH_CYCLE_MS) / GLITCH_CYCLE_MS;
+      on = t >= GLITCH_FROM && t < GLITCH_TO;
+    }
+    mesh.visible = on && fadeRef.current > 0.4;
+    if (mesh.visible) mesh.lookAt(state.camera.position);
+  });
+
+  return (
+    // Drawn after the grid and stars, on a cleared depth buffer, so the grid
+    // never shows through his face; the crown is drawn after him, so its
+    // front edge still sits in front of his hair.
+    <mesh
+      ref={meshRef}
+      position={[0, top - height / 2, 0]}
+      visible={false}
+      renderOrder={1}
+      onBeforeRender={(renderer) => renderer.clearDepth()}
+    >
+      <planeGeometry args={[width, height]} />
+      <meshBasicMaterial map={texture} alphaTest={0.5} transparent depthWrite toneMapped={false} />
+    </mesh>
+  );
+}
+
 type DragState = { dragging: boolean; deltaX: number; deltaY: number };
 
 // Shared between the 3D scene and the custom cursor drawn on top of it.
@@ -369,10 +445,12 @@ function DriftingGlobe({
   scrollProgress,
   dragRef,
   interactRef,
+  glitchRef,
 }: {
   scrollProgress: number;
   dragRef: React.MutableRefObject<DragState>;
   interactRef: React.MutableRefObject<InteractState>;
+  glitchRef: React.RefObject<HTMLDivElement>;
 }) {
   const groupRef = React.useRef<THREE.Group>(null);
   const ringRef = React.useRef<THREE.Group>(null);
@@ -501,6 +579,14 @@ function DriftingGlobe({
             fadeRef={fadeRef}
           />
         )}
+        <React.Suspense fallback={null}>
+          <StErik
+            top={(crownBottom + crownHeight * ERIK_INSIDE) * 1.08}
+            width={crownRadius * 2 * 1.08 * ERIK_WIDTH}
+            glitchRef={glitchRef}
+            fadeRef={fadeRef}
+          />
+        </React.Suspense>
         <group ref={groupRef} scale={1.08}>
           <primitive object={blob} />
           <group ref={ringRef}>
@@ -961,7 +1047,7 @@ export function StuckholmGlobe({
         <SkyField progress={scrollProgress} />
         <FitCamera />
         {!backgroundOnly && (
-          <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} />
+          <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchRef={containerRef} />
         )}
         {/* Linjenätet under globen. Tonas bort när bakgrunden blir vit. */}
         <GravityGrid
