@@ -80,6 +80,7 @@ type GravityGridProps = {
    *  lines turn into circles and spokes that follow the bowl; further out
    *  they blend back into the square grid. All in the grid's own units. */
   crater?: Crater;
+  funnel?: Funnel;
   waves?: {
     amplitude: number;
     wavelength: number;
@@ -88,6 +89,36 @@ type GravityGridProps = {
     calm?: { center: [number, number]; inner: number; outer: number };
   };
 };
+
+/** Crown-style funnel (after Julia's reference): every grid line near the
+ *  object is pulled in towards its foot, so the lines gather tightly round
+ *  the base, and the ground rises in a soft concave curve up to the foot.
+ *  The grid's points are moved, so it stays one square grid. */
+export type Funnel = {
+  center: [number, number];
+  footRadius: number;
+  /** Height of the ground at the foot, and far away (grid units). */
+  footHeight: number;
+  landHeight: number;
+  /** How far out the rise reaches (larger = wider, softer slope). */
+  width: number;
+};
+
+/** Moves a grid point (x, z) for a funnel: pulled in towards the foot, and
+ *  lifted onto the slope. Returns [x, height, z]. */
+export function funnelPoint(x: number, z: number, f: Funnel): [number, number, number] {
+  const dx = x - f.center[0];
+  const dz = z - f.center[1];
+  const r = Math.hypot(dx, dz);
+  // Every distance r becomes sqrt(r^2 + R^2): nothing is left inside the
+  // foot, and lines close to the crown crowd round its base.
+  const r2 = Math.sqrt(r * r + f.footRadius * f.footRadius);
+  const k = r > 1e-6 ? r2 / r : 0;
+  const nx = f.center[0] + dx * k;
+  const nz = f.center[1] + dz * k;
+  const rise = Math.exp(-(r2 - f.footRadius) / f.width);
+  return [nx, f.landHeight + (f.footHeight - f.landHeight) * rise, nz];
+}
 
 export type Crater = {
   center: [number, number];
@@ -163,6 +194,7 @@ export default function GravityGrid({
   rotation = [0, 0, 0],
   waves,
   crater,
+  funnel,
 }: GravityGridProps) {
   const { points, colors } = useMemo(() => {
     const step = size / divisions;
@@ -189,6 +221,18 @@ export default function GravityGrid({
         const t = Math.min(1, Math.max(0, (d - c.inner) / (c.outer - c.inner)));
         wave *= t * t * (3 - 2 * t);
       }
+      if (funnel) {
+        const p = funnelPoint(x, z, funnel);
+        // Waves calm down near the crown (calm zone measured on the moved point).
+        let w2 = waves ? waveAt(p[0], p[2], waves.amplitude, waves.wavelength) : 0;
+        if (waves?.calm) {
+          const c = waves.calm;
+          const d = Math.hypot(p[0] - c.center[0], p[2] - c.center[1]);
+          const t = Math.min(1, Math.max(0, (d - c.inner) / (c.outer - c.inner)));
+          w2 *= t * t * (3 - 2 * t);
+        }
+        return [p[0], p[1] + w2, p[2]] as [number, number, number];
+      }
       return [x, heightAt(x, z) + wave, z] as [number, number, number];
     };
     // Brightness 0..1. Lines are lit near the globe (the mass) and near the
@@ -197,7 +241,12 @@ export default function GravityGrid({
       const t = (z + half) / size;
       const depthT = Math.pow(t, 1.4);
       // How far the grid has sunk here: 0 at the rim, 1 at the bottom of the well.
-      const sink = crater
+      const sink = funnel
+        ? Math.exp(
+            -(Math.hypot(x - funnel.center[0], z - funnel.center[1]) - funnel.footRadius) /
+              (funnel.width * 0.8)
+          )
+        : crater
         ? 1 - smooth((craterR(x, z) - crater.footRadius) / (crater.outerRadius - crater.footRadius))
         : Math.min(1, Math.max(0, -heightAt(x, z) / depth));
       const v = 0.85 * sink + 0.25 * depthT;
@@ -279,7 +328,7 @@ export default function GravityGrid({
       }
     }
     return { points: pts, colors: cols };
-  }, [crater, size, divisions, depth, falloff, farBrightness, clearRadius, clearCenter, clearFade, clearHalf, wellCenter, wells, waves]);
+  }, [crater, funnel, size, divisions, depth, falloff, farBrightness, clearRadius, clearCenter, clearFade, clearHalf, wellCenter, wells, waves]);
 
   return (
     <Line
