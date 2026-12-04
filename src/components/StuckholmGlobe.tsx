@@ -177,25 +177,26 @@ const GRID_Y = 1.27 * SCENE_SIZE;
 const FUNNEL_RISE = 22;
 // How far out the rise reaches, in crown radii (larger = softer slope).
 const FUNNEL_WIDTH = 0.9;
-// Plateau the crown stands on: its edge (the light rim) in crown radii from
-// the centre, and how far out the ground takes to round off down to the
-// landscape.
-const PLATEAU_RADIUS = 1.3;
-const PLATEAU_FALL = 1.6;
+// The hollow the crown stands in: where its rim is (crown radii from the
+// centre, just outside the text) and how far the rim lies above the crown's
+// foot (grid units; the crown is about 66 tall).
+const HOLLOW_RIM_AT = 1.45;
+const HOLLOW_DEPTH = 13;
 const CROWN_FUNNEL: Funnel = {
   center: BOWL_CENTER,
   footRadius: CROWN_FOOT_RADIUS * 1.02,
   footHeight: CROWN_FOOT_Y - GRID_Y + 0.5,
-  landHeight: CROWN_FOOT_Y - GRID_Y + 0.5 - FUNNEL_RISE,
+  landHeight: CROWN_FOOT_Y - GRID_Y + 0.5 + HOLLOW_DEPTH * 0.45,
   width: CROWN_FOOT_RADIUS * FUNNEL_WIDTH,
-  // After Julia's vector drawing: the crown stands on a raised plateau with a
-  // light rim just outside the text; from there the ground rounds off down to
-  // the landscape.
-  plateau: {
-    radius: CROWN_FOOT_RADIUS * PLATEAU_RADIUS,
-    fall: CROWN_FOOT_RADIUS * PLATEAU_FALL,
-    rimGlow: 0.7,
-    rimWidth: CROWN_FOOT_RADIUS * 0.08,
+  // After Julia's drawing: the crown stands at the bottom of a hollow; the
+  // ground curves up round it to a light rim just outside the text, then
+  // eases out to the rolling landscape.
+  hollow: {
+    radius: CROWN_FOOT_RADIUS * HOLLOW_RIM_AT,
+    height: HOLLOW_DEPTH,
+    fall: CROWN_FOOT_RADIUS * 1.4,
+    rimGlow: 0.75,
+    rimWidth: CROWN_FOOT_RADIUS * 0.07,
   },
 };
 // Soft waves over the whole landscape (after Julia's reference picture):
@@ -205,7 +206,9 @@ const GRID_WAVE_HEIGHT = 0.38;
 const GRID_WAVE_LENGTH = 7.5;
 // Camera: low and level, with the horizon visible behind the globe (the version the user preferred).
 const CAM_X = 0;
-const CAM_Y = 26.4; // 10 % higher than before (24 -> 26.4)
+// Camera height. Raised (was 26.4) so you look down into the crown's hollow,
+// as in Julia's drawing; set back to 26.4 for the earlier, lower view.
+const CAM_Y = 48;
 const CAM_Z = 189; // 10 % further back than before (172 -> 189)
 const CAM_TARGET: [number, number, number] = [0, -0.6, 0];
 // Light grey for the globe body.
@@ -825,6 +828,65 @@ function DriftingGlobe({
 // Outline of an eight-point compass sparkle: long spikes on the main axes,
 // shorter ones on the diagonals, and concave sides between them.
 // Fades the background from night-sky navy to white as scroll progresses.
+// A soft haze of light round the crown (after Julia's drawing): a glow
+// behind and around the crown, and a pool of light on the ground at its foot.
+// Added on top (additive) and faint, so it reads as lit mist, not neon.
+const CROWN_HAZE = 0.06; // glow round the crown (0 = none)
+const GROUND_LIGHT = 0.1; // light pool on the ground at the foot (0 = none)
+
+function radialGlowTexture() {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.45)");
+  g.addColorStop(0.7, "rgba(255,255,255,0.1)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function CrownHaze({ progress }: { progress: number }) {
+  const tex = React.useMemo(() => radialGlowTexture(), []);
+  const fade = 1 - THREE.MathUtils.clamp(progress, 0, 1);
+  // Crown centre and foot (world units, measured from the crown).
+  const footY = CROWN_FOOT_Y;
+  const r = CROWN_FOOT_RADIUS;
+  return (
+    <group position={[0, 0, 3.8]}>
+      {/* Glow round the crown, always facing the viewer. */}
+      <sprite position={[0, footY + r * 0.45, -r * 0.2]} scale={[r * 3.2, r * 2.2, 1]} renderOrder={0}>
+        <spriteMaterial
+          map={tex}
+          transparent
+          depthWrite={false}
+          depthTest={false}
+          blending={THREE.AdditiveBlending}
+          opacity={CROWN_HAZE * fade}
+          fog={false}
+        />
+      </sprite>
+      {/* Light pool on the ground round the foot. */}
+      <mesh position={[0, footY + 0.6, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={0}>
+        <planeGeometry args={[r * 4.4, r * 4.4]} />
+        <meshBasicMaterial
+          map={tex}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          opacity={GROUND_LIGHT * fade}
+          fog={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 // A soft band of grey haze along the horizon, far behind the grid, so the
 // landscape seems to disappear into mist. Fades out with the dark sky.
 function HorizonHaze({ progress }: { progress: number }) {
@@ -1344,6 +1406,7 @@ export function StuckholmGlobe({
         <SceneBackground progress={scrollProgress} />
         {!backgroundOnly && <fog attach="fog" args={[MIST_COLOR, MIST_NEAR, MIST_FAR]} />}
         {!backgroundOnly && HORIZON_HAZE > 0 && <HorizonHaze progress={scrollProgress} />}
+        {!backgroundOnly && <CrownHaze progress={scrollProgress} />}
         <SkyField progress={scrollProgress} />
         {!backgroundOnly && (
           <SkyField progress={scrollProgress} elMin={GLITCH_SKY_EL_MIN} elMax={SKY_EL_MIN} onlyInGlitch={containerRef} />

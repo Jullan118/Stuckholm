@@ -115,6 +115,11 @@ export type Funnel = {
    *  to the landscape over `fall`. The plateau's edge gets a light rim.
    *  Replaces the concave rise when given. */
   plateau?: { radius: number; fall: number; rimGlow: number; rimWidth: number };
+  /** Hollow (after Julia's drawing): the crown stands at the bottom; the
+   *  ground curves up from its foot to a rim `height` above the foot at
+   *  `radius`, then eases over `fall` to the landscape. The rim gets a light
+   *  line (rimGlow, rimWidth). */
+  hollow?: { radius: number; height: number; fall: number; rimGlow: number; rimWidth: number };
 };
 
 /** Moves a grid point (x, z) for a funnel: pulled in towards the foot, and
@@ -129,6 +134,21 @@ export function funnelPoint(x: number, z: number, f: Funnel): [number, number, n
   const k = r > 1e-6 ? r2 / r : 0;
   const nx = f.center[0] + dx * k;
   const nz = f.center[1] + dz * k;
+  if (f.hollow) {
+    const o = f.hollow;
+    const rimH = f.footHeight + o.height;
+    let h: number;
+    if (r2 <= o.radius) {
+      // Up the inside of the hollow: flat at the bottom, steepening to the rim.
+      const t = (r2 - f.footRadius) / (o.radius - f.footRadius);
+      h = f.footHeight + o.height * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t))));
+    } else {
+      // Over the rim and gently out to the landscape.
+      const t = Math.min(1, (r2 - o.radius) / o.fall);
+      h = f.landHeight + (rimH - f.landHeight) * (0.5 + 0.5 * Math.cos(Math.PI * t));
+    }
+    return [nx, h, nz];
+  }
   let rise: number;
   if (f.plateau) {
     const t = Math.min(1, Math.max(0, (r2 - f.plateau.radius) / f.plateau.fall));
@@ -275,6 +295,10 @@ export default function GravityGrid({
         ? (() => {
             const r = Math.hypot(x - funnel.center[0], z - funnel.center[1]);
             let v = Math.exp(-(r - funnel.footRadius) / (funnel.width * 0.8));
+            if (funnel.hollow) {
+              const d = (r - funnel.hollow.radius) / funnel.hollow.rimWidth;
+              v = 0.55 * v + funnel.hollow.rimGlow * Math.exp(-d * d);
+            }
             if (funnel.plateau) {
               const d = (r - funnel.plateau.radius) / funnel.plateau.rimWidth;
               v += funnel.plateau.rimGlow * Math.exp(-d * d);
