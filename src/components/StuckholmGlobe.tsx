@@ -36,6 +36,10 @@ const UFO_BEAM_LENGTH = 0.9; // in crown heights
 // enough that the grid shows behind it. Roughness 0 = mirror, 1 = fully matt.
 const CROWN_ROUGHNESS = 0.8;
 const CROWN_METALNESS = 0.2;
+// Home page light. Lower ambient = deeper shadows in the engravings.
+const CROWN_AMBIENT = 0.45;
+const CROWN_KEY_LIGHT = 2.6;
+const CROWN_FILL_LIGHT = 0.7;
 const BLOB_RADIUS = 3.2; // 20 % mindre än 4.0
 // Scales the letter ring around the globe. 1 = as placed in blobben.glb.
 const LETTER_SCALE = 1;
@@ -947,8 +951,12 @@ export function StuckholmGlobe({
         camera={{ position: [CAM_X, CAM_Y, CAM_Z], fov: 45, far: SKY_FAR }}
         gl={{ toneMapping: THREE.NoToneMapping }}
       >
-        <ambientLight intensity={1.4} />
-        <directionalLight position={[-8, 6, 6]} intensity={2.2} />
+        {/* Less even light than before, so the crown's engravings cast
+            shadows and show: weaker all-round light, a strong key light from
+            the upper left front, and a soft fill from the right. */}
+        <ambientLight intensity={CROWN_AMBIENT} />
+        <directionalLight position={[-8, 7, 6]} intensity={CROWN_KEY_LIGHT} />
+        <directionalLight position={[9, 2, 4]} intensity={CROWN_FILL_LIGHT} />
         <SceneBackground progress={scrollProgress} />
         <SkyField progress={scrollProgress} />
         <FitCamera />
