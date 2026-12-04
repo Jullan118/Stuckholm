@@ -36,16 +36,24 @@ const UFO_BEAM_LENGTH = 0.9; // in crown heights
 
 // Glitch: for the length of the glitch, S:t Erik's head from Stockholm's
 // coat of arms appears under the crown, so he is wearing it. The timing
-// follows the CSS glitch in index.css (20 s loop, glitch at 5.1 %-6.4 %).
+// follows the CSS glitch in index.css (20 s loop, glitch at 5.2 %-7.8 %, 0.6 s).
 const GLITCH_CYCLE_MS = 20000;
-const GLITCH_FROM = 0.051;
-const GLITCH_TO = 0.064;
+const GLITCH_FROM = 0.052;
+const GLITCH_TO = 0.078;
 // Head width compared with the crown's width (his hair is wider than the crown).
 const ERIK_WIDTH = 1.0;
+// During the glitch, the crown and S:t Erik shrink together and move up so
+// all of him fits on screen (1 = no change).
+const GLITCH_SCALE = 0.55;
+// How much of the way the glitch moves them up to centre (1 = fully centred
+// in 3D; lower = they sit lower on screen, since the camera looks down).
+const GLITCH_LIFT = 0.55;
+// Height / width of the head picture (st-erik-face.png is 512 x 556).
+const ERIK_ASPECT = 556 / 512;
 // Where the top of his head sits, from the crown's base (in crown heights).
 // Negative = below the base; the crown's front edge still hides his hair
 // top, because the camera looks down on the crown a little.
-const ERIK_INSIDE = -0.1;
+const ERIK_INSIDE = 0.1;
 // Same look as the globe had: light grey, matt, no shine, and see-through
 // enough that the grid shows behind it. Roughness 0 = mirror, 1 = fully matt.
 const CROWN_ROUGHNESS = 0.8;
@@ -413,7 +421,16 @@ function StErik({
       onBeforeRender={(renderer) => renderer.clearDepth()}
     >
       <planeGeometry args={[width, height]} />
-      <meshBasicMaterial map={texture} alphaTest={0.5} transparent depthWrite toneMapped={false} />
+      {/* Lit like the crown (same grey, same matt surface), so he has the
+          same tones as the crown, also in the glitch colours. */}
+      <meshStandardMaterial
+        map={texture}
+        alphaTest={0.5}
+        transparent
+        depthWrite
+        roughness={CROWN_ROUGHNESS}
+        metalness={CROWN_METALNESS}
+      />
     </mesh>
   );
 }
@@ -477,6 +494,14 @@ function DriftingGlobe({
     [gltf.scene, crownGltf.scene]
   );
   const hoverRef = React.useRef<THREE.Group>(null);
+  // Middle of crown + S:t Erik together (top of crown to his chin), in
+  // hover-group units; the glitch centres this where the crown was.
+  const glitchMid = React.useMemo(() => {
+    const crownTop = (crownBottom + crownHeight) * 1.08;
+    const headTop = (crownBottom + crownHeight * ERIK_INSIDE) * 1.08;
+    const headHeight = crownRadius * 2 * 1.08 * ERIK_WIDTH * ERIK_ASPECT;
+    return (crownTop + headTop - headHeight) / 2;
+  }, [crownBottom, crownHeight, crownRadius]);
   const fadeRef = React.useRef(1);
 
   React.useEffect(() => {
@@ -518,11 +543,17 @@ function DriftingGlobe({
     const fade = 1 - THREE.MathUtils.smoothstep(progressRef.current, 0.2, 0.9);
     fadeRef.current = fade;
 
-    // UFO hover: bob up and down and rock gently.
+    // UFO hover: bob up and down and rock gently. During the glitch the whole
+    // thing (crown + S:t Erik) shrinks and is centred on where the crown was,
+    // so all of S:t Erik fits on screen.
     const hover = hoverRef.current;
     if (hover) {
       const t = state.clock.elapsedTime;
-      hover.position.y = Math.sin(t * UFO_BOB_SPEED) * UFO_BOB;
+      const glitch = isGlitching(glitchRef.current);
+      const g = glitch ? GLITCH_SCALE : 1;
+      hover.scale.setScalar(g);
+      const lift = glitch ? -glitchMid * g * GLITCH_LIFT : 0;
+      hover.position.y = lift + Math.sin(t * UFO_BOB_SPEED) * UFO_BOB;
       hover.rotation.x = Math.sin(t * UFO_ROCK_SPEED) * UFO_ROCK;
       hover.rotation.z = Math.cos(t * UFO_ROCK_SPEED * 0.8) * UFO_ROCK;
     }
