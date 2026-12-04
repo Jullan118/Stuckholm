@@ -128,33 +128,34 @@ const MAIN_WELL: Well = {
   depth: 10.12 * SCENE_SIZE * DIP_DEPTH_SCALE,
   falloff: 11.4 * SCENE_SIZE * DIP_SCALE,
 };
-// The crown is a ring, so its mass sits in a circle: the net sinks most along
-// a ring right under the crown and rises again in the middle. From far away
-// a ring pulls like a round mass, so a wide, softer bowl stays around it.
-// Crown's radius in world units (globe radius x group scales x CROWN_SIZE).
-const CROWN_RING_RADIUS = (3.2 / Math.sqrt(3)) * 1.08 * 2.17 * SCENE_SIZE * 1.38 * 1.25;
-// Share of the old dip's depth in the wide bowl and in the ring under the crown.
-// How heavy the crown is compared with the globe that was here before
-// (1 = as heavy; 0.5 = the whole dip half as deep). A crown is lighter.
-const CROWN_GRAVITY = 0.55;
-const WIDE_BOWL_SHARE = 0.6;
-const CROWN_RING_SHARE = 0.5;
-// Width of the ring's trough, compared with the crown's radius (smaller =
-// narrower trough and a higher bump in the middle).
-const CROWN_RING_WIDTH = 0.6;
-// Soft waves over the whole net (after Julia's reference picture): height,
-// and distance between crests, both in crown radii.
-const GRID_WAVE_HEIGHT = 0.35;
-const GRID_WAVE_LENGTH = 7;
+// The crown grows out of a wide, soft bowl in the landscape, like a shallow
+// crater: flat (and hidden) under the crown, then curving smoothly up and out
+// until it meets the rolling landscape. Measured from the crown itself
+// (world units): its base sits at y = -13.5 with radius about 62, centred at
+// z = 3.8; the grid's own plane is at y = 1.27 * SCENE_SIZE.
+const CROWN_FOOT_Y = -13.5;
+const CROWN_FOOT_RADIUS = 62;
+// Bowl: how far below the crown's foot its floor lies (so the net never cuts
+// through the crown or the text), how far out the floor stays flat, and
+// where the bowl has risen all the way back to the landscape.
+const BOWL_BELOW_FOOT = 3;
+const BOWL_FLAT_RADIUS = CROWN_FOOT_RADIUS * 1.15;
+const BOWL_OUTER_RADIUS = CROWN_FOOT_RADIUS * 2.8;
+// Bowl centre, in the grid's own x/z (under the crown).
+const BOWL_CENTER: [number, number] = [0, 3.8 + 1.9 * SCENE_SIZE];
 const CROWN_WELLS: Well[] = [
-  { ...MAIN_WELL, depth: MAIN_WELL.depth * WIDE_BOWL_SHARE * CROWN_GRAVITY },
   {
-    center: WELL_CENTER,
-    depth: MAIN_WELL.depth * CROWN_RING_SHARE * CROWN_GRAVITY,
-    falloff: CROWN_RING_RADIUS * CROWN_RING_WIDTH,
-    ringRadius: CROWN_RING_RADIUS,
+    center: BOWL_CENTER,
+    depth: -(CROWN_FOOT_Y - BOWL_BELOW_FOOT - 1.27 * SCENE_SIZE),
+    falloff: 0,
+    bowl: { flat: BOWL_FLAT_RADIUS, outer: BOWL_OUTER_RADIUS },
   },
 ];
+// Soft waves over the whole landscape (after Julia's reference picture):
+// height, and distance between crests, in units of WAVE_UNIT (world units).
+const WAVE_UNIT = 26.6;
+const GRID_WAVE_HEIGHT = 0.35;
+const GRID_WAVE_LENGTH = 7;
 // Camera: low and level, with the horizon visible behind the globe (the version the user preferred).
 const CAM_X = 0;
 const CAM_Y = 26.4; // 10 % higher than before (24 -> 26.4)
@@ -1247,14 +1248,16 @@ export function StuckholmGlobe({
             backgroundOnly
               ? undefined
               : {
-                  amplitude: CROWN_RING_RADIUS * GRID_WAVE_HEIGHT,
-                  wavelength: CROWN_RING_RADIUS * GRID_WAVE_LENGTH,
+                  amplitude: WAVE_UNIT * GRID_WAVE_HEIGHT,
+                  wavelength: WAVE_UNIT * GRID_WAVE_LENGTH,
                   // Calm right around the crown, so only its own dip shapes
                   // the net there.
+                  // No waves in the bowl; they fade in where it meets the
+                  // landscape.
                   calm: {
-                    center: WELL_CENTER,
-                    inner: CROWN_RING_RADIUS * 1.3,
-                    outer: CROWN_RING_RADIUS * 3.5,
+                    center: BOWL_CENTER,
+                    inner: BOWL_FLAT_RADIUS * 1.5,
+                    outer: BOWL_OUTER_RADIUS * 1.1,
                   },
                 }
           }
@@ -1265,7 +1268,7 @@ export function StuckholmGlobe({
           depth={
             backgroundOnly
               ? 10.12 * SCENE_SIZE * DIP_DEPTH_SCALE
-              : MAIN_WELL.depth * CROWN_GRAVITY * (WIDE_BOWL_SHARE + CROWN_RING_SHARE) * 0.85
+              : CROWN_WELLS[0].depth
           }
           falloff={11.4 * SCENE_SIZE * DIP_SCALE}
           position={GRID_POS}

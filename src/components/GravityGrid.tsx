@@ -13,6 +13,9 @@ export type Well = {
    *  this radius around the centre, and the net rises again inside it.
    *  Leave out for a round mass (deepest in the middle). */
   ringRadius?: number;
+  /** Bowl / shallow crater: flat floor out to `flat`, then a smooth curve
+   *  up to the plane at `outer` (falloff is not used). */
+  bowl?: { flat: number; outer: number };
 };
 
 /** Total height of the grid at (x, z) for a list of wells (0 = flat). */
@@ -22,6 +25,13 @@ export function dipAt(x: number, z: number, wells: Well[]): number {
     const dx = x - w.center[0];
     const dz = z - w.center[1];
     let r2 = dx * dx + dz * dz;
+    if (w.bowl) {
+      const r = Math.sqrt(r2);
+      const t = Math.min(1, Math.max(0, (r - w.bowl.flat) / (w.bowl.outer - w.bowl.flat)));
+      // Soft curve: flat at the floor, steepest halfway, flat again at the rim.
+      h -= w.depth * 0.5 * (1 + Math.cos(Math.PI * t));
+      continue;
+    }
     if (w.ringRadius) {
       // Distance to the ring instead of to the centre.
       const d = Math.sqrt(r2) - w.ringRadius;
