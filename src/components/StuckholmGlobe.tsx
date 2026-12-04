@@ -1,9 +1,11 @@
 import * as React from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { makeInkMaterial, makeOutlineMaterial } from "@/lib/inkMaterial";
+import { makeOutlineMaterial } from "@/lib/inkMaterial";
+import { bakeToneMap, makeWovenMaterial } from "@/lib/wovenMaterial";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 // The blob is a Rhino/Grasshopper export (blobben.glb). It is re-centred and
 // re-scaled in code, so the file's own units don't matter.
@@ -62,6 +64,11 @@ const ERIK_OUTLINE = 0.0012;
 // enough that the grid shows behind it. Roughness 0 = mirror, 1 = fully matt.
 const CROWN_ROUGHNESS = 0.8;
 const CROWN_METALNESS = 0.2;
+// Metal look: the crown reflects a soft, built-in studio room (no download),
+// so it reads as metal instead of clay. Colour of the metal, and how strong
+// the reflections are (0 = none, 1 = full; too high makes it glow).
+const CROWN_METAL_COLOR = "#e4e7ea"; // same grey as before (GLOBE_GREY)
+const CROWN_REFLECTION = 0; // 0 = matt, as before; see the metal variants (A, B, C)
 // Home page light. Lower ambient = deeper shadows in the engravings.
 const CROWN_AMBIENT = 0.45;
 const CROWN_KEY_LIGHT = 2.6;
@@ -269,9 +276,10 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh) return;
     const mat = (mesh.material as THREE.MeshPhysicalMaterial).clone();
-    mat.color = new THREE.Color(GLOBE_GREY);
+    mat.color = new THREE.Color(CROWN_METAL_COLOR);
     mat.roughness = CROWN_ROUGHNESS;
     mat.metalness = CROWN_METALNESS;
+    mat.envMapIntensity = CROWN_REFLECTION;
     if (mat.isMeshPhysicalMaterial) {
       mat.clearcoat = 0;
       mat.transmission = 0;
@@ -405,11 +413,14 @@ function StErik({
   const rootRef = React.useRef<THREE.Group>(null);
   const scale = width / ERIK_MODEL_WIDTH;
 
-  // Julia's 3D head with the "ink" look (grey with black lines and shadows,
-  // like the coat of arms), plus a thin black outline around it.
-  const { model, material } = React.useMemo(() => {
+  // Julia's 3D head covered in small shiny woven tiles; the shade of each
+  // tile draws his face in the ink look (see wovenMaterial.ts), plus a thin
+  // black outline around him.
+  const { gl } = useThree();
+  const { model, material, toneMap } = React.useMemo(() => {
     const model = gltf.scene.clone(true);
-    const material = makeInkMaterial();
+    const toneMap = bakeToneMap(gl, gltf.scene);
+    const material = makeWovenMaterial(toneMap.texture);
     const meshes: THREE.Mesh[] = [];
     model.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) meshes.push(child as THREE.Mesh);
@@ -418,8 +429,9 @@ function StErik({
       mesh.material = material;
       mesh.add(new THREE.Mesh(mesh.geometry, makeOutlineMaterial(ERIK_OUTLINE)));
     });
-    return { model, material };
-  }, [gltf.scene]);
+    return { model, material, toneMap };
+  }, [gltf.scene, gl]);
+  React.useEffect(() => () => toneMap.dispose(), [toneMap]);
 
   useFrame((state) => {
     const root = rootRef.current;
@@ -429,7 +441,7 @@ function StErik({
     // Always faces the viewer, like the coat of arms.
     root.lookAt(state.camera.position);
     root.updateMatrixWorld(true);
-    // The pupils are placed in the model's own units (see inkMaterial.ts).
+    // The tiles are laid out in the model's own units (see wovenMaterial.ts).
     material.uniforms.uRootInv.value.copy(model.matrixWorld).invert();
   });
 
@@ -501,6 +513,23 @@ function DriftingGlobe({
     () => createCrownWithLetters(gltf.scene, crownGltf.scene),
     [gltf.scene, crownGltf.scene]
   );
+  // Reflections for the crown only (S:t Erik and the rest are not affected).
+  const { gl } = useThree();
+  React.useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    blob.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      mat.envMap = env;
+      mat.needsUpdate = true;
+    });
+    return () => {
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, blob]);
   const hoverRef = React.useRef<THREE.Group>(null);
   // Middle of crown + S:t Erik together (top of crown to his chin), in
   // hover-group units; the glitch centres this where the crown was.
