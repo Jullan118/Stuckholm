@@ -32,6 +32,8 @@ const CROWN_MATERIAL: "metal" | "holo" | "matte" = "metal";
 const SILVER_COLOR = "#d6d9de";
 const SILVER_ROUGHNESS = 0.22;
 const SILVER_REFLECTION = 1.0;
+// How opaque the silver crown is (0.92 = 8 % see-through).
+const SILVER_OPACITY = 0.92;
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
 const CROWN_LEAN = 0;
 // Lifts the crown (with its letter ring) above the grid, in world units
@@ -410,7 +412,7 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     }
     mesh.renderOrder = 2; // after S:t Erik's head in the glitch
     mat.transparent = true;
-    mat.opacity = CROWN_MATERIAL === "metal" ? 1 : CROWN_OPACITY;
+    mat.opacity = CROWN_MATERIAL === "metal" ? SILVER_OPACITY : CROWN_OPACITY;
     // Always transparent, so the crown can fade out on scroll (at opacity 1
     // it still looks solid).
     mat.transparent = true;
@@ -769,7 +771,7 @@ function DriftingGlobe({
       const shader = mat as unknown as THREE.ShaderMaterial;
       if (shader.uniforms?.uOpacity) shader.uniforms.uOpacity.value = fade;
       else {
-        mat.opacity = (CROWN_MATERIAL === "metal" ? 1 : CROWN_OPACITY) * fade;
+        mat.opacity = (CROWN_MATERIAL === "metal" ? SILVER_OPACITY : CROWN_OPACITY) * fade;
       }
     });
     // Holographic crown: grid and frost follow the crown as it spins.
