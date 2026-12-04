@@ -15,8 +15,8 @@ export const CROWN_MODEL_URL: string =
   (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown.glb";
 // Crown width compared with the globe's (1 = as wide as the globe was; 1.38 = 20 % and then 15 % larger).
 const CROWN_SIZE = 1.38;
-// How opaque the crown is at the top of the page (0.7 = 30 % transparent).
-const CROWN_OPACITY = 0.7;
+// How opaque the crown is at the top of the page (1 = solid, not see-through).
+const CROWN_OPACITY = 1;
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
 const CROWN_LEAN = 0;
 // Height of the text ring's bottom above the crown's bottom edge, in crown
