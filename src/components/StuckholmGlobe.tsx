@@ -1482,7 +1482,9 @@ export function StuckholmGlobe({
         )}
         <FitCamera />
         {!backgroundOnly && (
-          <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchRef={containerRef} />
+          <ModelErrorBoundary>
+            <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchRef={containerRef} />
+          </ModelErrorBoundary>
         )}
         {/* Linjenätet under globen. Tonas bort när bakgrunden blir vit,
             och försvinner helt under glitchen. */}
@@ -1682,31 +1684,65 @@ function GlobeCursor({
   );
 }
 
-// The tower globe's forward tip (radians), independent of the home globe.
-const TOWER_GLOBE_PITCH = 0.3;
+// If a 3D model can't load (a missing file, a network error), leave it out
+// instead of letting the error take down the whole page (a blank site).
+class ModelErrorBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.error("3D model failed to load; showing the page without it.", error);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
-// The small globe on the house's left tower (the shop header, see
-// HouseHeader). Same model as the big one on the home page, leaning to the
-// side and slowly spinning, on a transparent background.
+// The tower crown's forward tip (radians): tilted so you see into it a little.
+const TOWER_GLOBE_PITCH = 0.35;
+
+// The small crown on the house's left tower (the shop header, see
+// HouseHeader). Same crown and letter ring as the home page, polished silver,
+// slowly spinning, on a transparent background.
 function TowerGlobeModel() {
   const gltf = useGLTF(BLOB_MODEL_URL);
+  const crownGltf = useGLTF(CROWN_MODEL_URL);
+  const { gl } = useThree();
   const { blob, letters } = React.useMemo(() => {
-    const parts = createBlobFromModel(gltf.scene);
-    // The letter ring is drawn in white for the dark sky on the home page;
-    // on the white shop pages it would vanish, so it gets the ink colour.
+    const parts = createCrownWithLetters(gltf.scene, crownGltf.scene);
+    // The letters are white for the dark sky on the home page; on the white
+    // shop pages they get the ink colour and no fill.
     parts.letters.traverse((child) => {
       const line = child as THREE.LineSegments;
       if (line.isLineSegments) (line.material as THREE.LineBasicMaterial).color.set(INK);
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh) (mesh.material as THREE.MeshBasicMaterial).opacity = 0;
     });
     return parts;
-  }, [gltf.scene]);
+  }, [gltf.scene, crownGltf.scene]);
+  // Studio reflections for the silver, as on the home page.
+  React.useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(studioScene(), 0.02).texture;
+    blob.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      mat.envMap = env;
+      mat.needsUpdate = true;
+    });
+    return () => {
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, blob]);
   const spinRef = React.useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     if (spinRef.current) spinRef.current.rotation.y -= delta * 0.06; // super slow: one turn in about 1 minute 45 s
   });
   return (
-    // Upright, cross on top, floating in the sky above the house; top
-    // tipped a little forward (towards the viewer).
+    // Upright, floating in the sky above the house; tipped a little forward.
     <group rotation={[TOWER_GLOBE_PITCH, 0, 0]}>
       <group ref={spinRef}>
         <primitive object={blob} />
@@ -1720,14 +1756,16 @@ export function TowerGlobe() {
   return (
     <Canvas
       dpr={[1, 1.5]}
-      camera={{ position: [0, 0, 12.3], fov: 40 }}
+      camera={{ position: [0, 0, 16], fov: 40 }}
       gl={{ toneMapping: THREE.NoToneMapping, alpha: true }}
       style={{ background: "transparent" }}
     >
       <ambientLight intensity={1.4} />
       <directionalLight position={[-8, 6, 6]} intensity={2.2} />
       <React.Suspense fallback={null}>
-        <TowerGlobeModel />
+        <ModelErrorBoundary>
+          <TowerGlobeModel />
+        </ModelErrorBoundary>
       </React.Suspense>
     </Canvas>
   );

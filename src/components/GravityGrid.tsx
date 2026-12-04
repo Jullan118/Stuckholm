@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { Line } from '@react-three/drei';
+import { useEffect, useMemo } from 'react';
+import * as THREE from 'three';
 
 /** One dip in the grid. Several can sit side by side, each pulling the net down. */
 export type Well = {
@@ -402,42 +402,30 @@ export default function GravityGrid({
     return { points: pts, colors: cols };
   }, [crater, funnel, size, divisions, depth, falloff, farBrightness, clearRadius, clearCenter, clearFade, clearHalf, wellCenter, wells, waves]);
 
-  // The grid is drawn in several smaller pieces: one huge instanced line
-  // object (58,000 pieces) failed on Apple's Metal graphics.
-  const CHUNK = 12000;
-  const chunks = useMemo(() => {
-    const list: { pts: [number, number, number][]; cols: [number, number, number][] }[] = [];
-    for (let i = 0; i < points.length; i += CHUNK * 2) {
-      list.push({ pts: points.slice(i, i + CHUNK * 2), cols: colors.slice(i, i + CHUNK * 2) });
-    }
-    return list;
+  // Plain WebGL line segments (1 px), one buffer. The fat "Line2" lines used
+  // before drew nothing on Apple's Metal graphics ("Vertex buffer is not big
+  // enough"), so the grid vanished on Macs.
+  const geometry = useMemo(() => {
+    const pos = new Float32Array(points.length * 3);
+    const col = new Float32Array(points.length * 3);
+    points.forEach((p, i) => pos.set(p, i * 3));
+    colors.forEach((c, i) => col.set(c, i * 3));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return g;
   }, [points, colors]);
-
-  // drei's Line material ignores the scene's fog unless told to use it.
-  const groupRef = useRef<any>(null);
-  useEffect(() => {
-    groupRef.current?.traverse((child: any) => {
-      if (child.material) {
-        child.material.fog = fog;
-        child.material.needsUpdate = true;
-      }
-    });
-  }, [fog, chunks]);
+  const material = useMemo(
+    () => new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
+    []
+  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => material.dispose(), [material]);
+  material.color.set(color);
+  material.opacity = opacity;
+  material.fog = fog;
 
   return (
-    <group ref={groupRef} position={position} rotation={rotation}>
-      {chunks.map((c, i) => (
-        <Line
-          key={i}
-          points={c.pts}
-          segments
-          color={color}
-          vertexColors={c.cols}
-          lineWidth={lineWidth}
-          transparent
-          opacity={opacity}
-        />
-      ))}
-    </group>
+    <lineSegments geometry={geometry} material={material} position={position} rotation={rotation} />
   );
 }

@@ -12,15 +12,17 @@ const GLOBE_URL =
   process.env.THEME_GLOBE_URL ||
   "https://raw.githubusercontent.com/Jullan118/Stuckholm/main/public/models/globe_2610_v5.glb";
 
-// The crown on the home page, served the same way as the globe.
+// The crown on the home page, served the same way as the globe. From the
+// consume-nav branch: the live Shopify theme follows that branch, and the
+// file must exist wherever the theme looks for it.
 const CROWN_URL =
   process.env.THEME_CROWN_URL ||
-  "https://raw.githubusercontent.com/Jullan118/Stuckholm/main/public/models/crown.glb";
+  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/crown.glb";
 
 // S:t Erik (shown in the glitch), served the same way.
 const ERIK_URL =
   process.env.THEME_ERIK_URL ||
-  "https://raw.githubusercontent.com/Jullan118/Stuckholm/main/public/models/st-erik.glb";
+  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/st-erik.glb";
 
 execSync("npx vite build --config vite.theme.config.ts", {
   stdio: "inherit",
