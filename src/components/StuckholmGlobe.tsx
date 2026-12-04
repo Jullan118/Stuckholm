@@ -127,16 +127,19 @@ const MAIN_WELL: Well = {
 // Crown's radius in world units (globe radius x group scales x CROWN_SIZE).
 const CROWN_RING_RADIUS = (3.2 / Math.sqrt(3)) * 1.08 * 2.17 * SCENE_SIZE * 1.38 * 1.25;
 // Share of the old dip's depth in the wide bowl and in the ring under the crown.
+// How heavy the crown is compared with the globe that was here before
+// (1 = as heavy; 0.5 = the whole dip half as deep). A crown is lighter.
+const CROWN_GRAVITY = 0.6;
 const WIDE_BOWL_SHARE = 0.45;
 const CROWN_RING_SHARE = 0.5;
 // Width of the ring's trough, compared with the crown's radius (smaller =
 // narrower trough and a higher bump in the middle).
 const CROWN_RING_WIDTH = 1.0;
 const CROWN_WELLS: Well[] = [
-  { ...MAIN_WELL, depth: MAIN_WELL.depth * WIDE_BOWL_SHARE },
+  { ...MAIN_WELL, depth: MAIN_WELL.depth * WIDE_BOWL_SHARE * CROWN_GRAVITY },
   {
     center: WELL_CENTER,
-    depth: MAIN_WELL.depth * CROWN_RING_SHARE,
+    depth: MAIN_WELL.depth * CROWN_RING_SHARE * CROWN_GRAVITY,
     falloff: CROWN_RING_RADIUS * CROWN_RING_WIDTH,
     ringRadius: CROWN_RING_RADIUS,
   },
@@ -1214,7 +1217,13 @@ export function StuckholmGlobe({
           wells={backgroundOnly ? [MAIN_WELL] : CROWN_WELLS}
           size={303.6 * SCENE_SIZE}
           divisions={backgroundOnly ? 88 : 120}
-          depth={10.12 * SCENE_SIZE * DIP_DEPTH_SCALE}
+          // Lines glow where the net sinks; measured against the deepest
+          // point, so the glow stays even though the crown's dip is shallower.
+          depth={
+            backgroundOnly
+              ? 10.12 * SCENE_SIZE * DIP_DEPTH_SCALE
+              : MAIN_WELL.depth * CROWN_GRAVITY * (WIDE_BOWL_SHARE + CROWN_RING_SHARE) * 0.85
+          }
           falloff={11.4 * SCENE_SIZE * DIP_SCALE}
           position={GRID_POS}
           rotation={[0, 0, 0]}
