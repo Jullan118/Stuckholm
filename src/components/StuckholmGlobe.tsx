@@ -121,6 +121,26 @@ const MAIN_WELL: Well = {
   depth: 10.12 * SCENE_SIZE * DIP_DEPTH_SCALE,
   falloff: 11.4 * SCENE_SIZE * DIP_SCALE,
 };
+// The crown is a ring, so its mass sits in a circle: the net sinks most along
+// a ring right under the crown and rises again in the middle. From far away
+// a ring pulls like a round mass, so a wide, softer bowl stays around it.
+// Crown's radius in world units (globe radius x group scales x CROWN_SIZE).
+const CROWN_RING_RADIUS = (3.2 / Math.sqrt(3)) * 1.08 * 2.17 * SCENE_SIZE * 1.38 * 1.25;
+// Share of the old dip's depth in the wide bowl and in the ring under the crown.
+const WIDE_BOWL_SHARE = 0.45;
+const CROWN_RING_SHARE = 0.5;
+// Width of the ring's trough, compared with the crown's radius (smaller =
+// narrower trough and a higher bump in the middle).
+const CROWN_RING_WIDTH = 1.0;
+const CROWN_WELLS: Well[] = [
+  { ...MAIN_WELL, depth: MAIN_WELL.depth * WIDE_BOWL_SHARE },
+  {
+    center: WELL_CENTER,
+    depth: MAIN_WELL.depth * CROWN_RING_SHARE,
+    falloff: CROWN_RING_RADIUS * CROWN_RING_WIDTH,
+    ringRadius: CROWN_RING_RADIUS,
+  },
+];
 // Camera: low and level, with the horizon visible behind the globe (the version the user preferred).
 const CAM_X = 0;
 const CAM_Y = 26.4; // 10 % higher than before (24 -> 26.4)
@@ -1191,9 +1211,9 @@ export function StuckholmGlobe({
             och försvinner helt under glitchen. */}
         <HideInGlitch glitchRef={containerRef}>
         <GravityGrid
-          wells={[MAIN_WELL]}
+          wells={backgroundOnly ? [MAIN_WELL] : CROWN_WELLS}
           size={303.6 * SCENE_SIZE}
-          divisions={88}
+          divisions={backgroundOnly ? 88 : 120}
           depth={10.12 * SCENE_SIZE * DIP_DEPTH_SCALE}
           falloff={11.4 * SCENE_SIZE * DIP_SCALE}
           position={GRID_POS}

@@ -9,6 +9,10 @@ export type Well = {
   depth: number;
   /** Width of the dip. Smaller = steeper */
   falloff: number;
+  /** Ring-shaped mass (like a crown): the dip is deepest along a circle of
+   *  this radius around the centre, and the net rises again inside it.
+   *  Leave out for a round mass (deepest in the middle). */
+  ringRadius?: number;
 };
 
 /** Total height of the grid at (x, z) for a list of wells (0 = flat). */
@@ -17,7 +21,12 @@ export function dipAt(x: number, z: number, wells: Well[]): number {
   for (const w of wells) {
     const dx = x - w.center[0];
     const dz = z - w.center[1];
-    const r2 = dx * dx + dz * dz;
+    let r2 = dx * dx + dz * dz;
+    if (w.ringRadius) {
+      // Distance to the ring instead of to the centre.
+      const d = Math.sqrt(r2) - w.ringRadius;
+      r2 = d * d;
+    }
     h -= w.depth / Math.pow(1 + r2 / (w.falloff * w.falloff), 1.5);
   }
   return h;
