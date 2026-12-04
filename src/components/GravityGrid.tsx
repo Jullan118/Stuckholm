@@ -120,6 +120,9 @@ export type Funnel = {
    *  `radius`, then eases over `fall` to the landscape. The rim gets a light
    *  line (rimGlow, rimWidth). */
   hollow?: { radius: number; height: number; fall: number; rimGlow: number; rimWidth: number };
+  /** Lines fade out towards the foot over this distance (so the lines that
+   *  crowd together right at the foot don't show as straight strokes). */
+  footFade?: number;
 };
 
 /** Moves a grid point (x, z) for a funnel: pulled in towards the foot, and
@@ -332,8 +335,18 @@ export default function GravityGrid({
       const squareFade = (p: [number, number, number]) =>
         crater ? smooth((craterR(p[0], p[2]) - crater.blendIn) / (crater.blendOut - crater.blendIn)) : 1;
       if (crater && squareFade(a) === 0 && squareFade(b) === 0) return;
-      const sa = shade(a[0], a[2]) * fadeAt(a) * squareFade(a);
-      const sb = shade(b[0], b[2]) * fadeAt(b) * squareFade(b);
+      // Funnel: fade lines out close to the foot.
+      const footFadeAt = (p: [number, number, number]) => {
+        if (!funnel?.footFade) return 1;
+        const r = Math.hypot(p[0] - funnel.center[0], p[2] - funnel.center[1]);
+        const t = smooth((r - funnel.footRadius) / funnel.footFade);
+        return t * t;
+      };
+      const fa = footFadeAt(a);
+      const fb = footFadeAt(b);
+      if (fa <= 0.001 && fb <= 0.001) return;
+      const sa = shade(a[0], a[2]) * fadeAt(a) * squareFade(a) * fa;
+      const sb = shade(b[0], b[2]) * fadeAt(b) * squareFade(b) * fb;
       cols.push([sa, sa, sa], [sb, sb, sb]);
     };
 

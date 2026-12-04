@@ -24,7 +24,14 @@ const CROWN_SIZE = 1.38;
 const CROWN_OPACITY = 0.9;
 // Crown material: "holo" = holographic glass artefact (see holoMaterial.ts),
 // "matte" = the earlier matt grey. Switch back by changing this one word.
-const CROWN_MATERIAL: "holo" | "matte" = "holo";
+// "metal" = hard, polished silver (after Julia's reference), "holo" = the
+// holographic glass, "matte" = the earlier matt grey.
+const CROWN_MATERIAL: "metal" | "holo" | "matte" = "metal";
+// Polished silver: colour, how rough (0 = mirror, 1 = matt) and how strong
+// the reflections of the studio lights are.
+const SILVER_COLOR = "#d6d9de";
+const SILVER_ROUGHNESS = 0.22;
+const SILVER_REFLECTION = 1.0;
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
 const CROWN_LEAN = 0;
 // Lifts the crown (with its letter ring) above the grid, in world units
@@ -191,6 +198,9 @@ const CROWN_FUNNEL: Funnel = {
   // After Julia's drawing: the crown stands at the bottom of a hollow; the
   // ground curves up round it to a light rim just outside the text, then
   // eases out to the rolling landscape.
+  // Lines fade out close to the foot (inside the text), instead of
+  // crowding into straight strokes there.
+  footFade: CROWN_FOOT_RADIUS * 0.6,
   hollow: {
     radius: CROWN_FOOT_RADIUS * HOLLOW_RIM_AT,
     height: HOLLOW_DEPTH,
@@ -374,10 +384,11 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh) return;
     const mat = (mesh.material as THREE.MeshPhysicalMaterial).clone();
-    mat.color = new THREE.Color(CROWN_METAL_COLOR);
-    mat.roughness = CROWN_ROUGHNESS;
-    mat.metalness = CROWN_METALNESS;
-    mat.envMapIntensity = CROWN_REFLECTION;
+    const metal = CROWN_MATERIAL === "metal";
+    mat.color = new THREE.Color(metal ? SILVER_COLOR : CROWN_METAL_COLOR);
+    mat.roughness = metal ? SILVER_ROUGHNESS : CROWN_ROUGHNESS;
+    mat.metalness = metal ? 1 : CROWN_METALNESS;
+    mat.envMapIntensity = metal ? SILVER_REFLECTION : CROWN_REFLECTION;
     if (mat.isMeshPhysicalMaterial) {
       mat.clearcoat = 0;
       mat.transmission = 0;
@@ -385,7 +396,8 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     }
     mesh.renderOrder = 2; // after S:t Erik's head in the glitch
     mat.transparent = true;
-    mat.opacity = CROWN_OPACITY;
+    mat.opacity = CROWN_MATERIAL === "metal" ? 1 : CROWN_OPACITY;
+    mat.transparent = CROWN_MATERIAL !== "metal";
     mat.depthWrite = true;
     mesh.material = mat;
   });
@@ -638,7 +650,10 @@ function DriftingGlobe({
   const { gl } = useThree();
   React.useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const env = pmrem.fromScene(
+      CROWN_MATERIAL === "metal" ? studioScene() : new RoomEnvironment(),
+      0.02
+    ).texture;
     blob.traverse((child) => {
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -729,7 +744,10 @@ function DriftingGlobe({
     bodyMaterials.forEach((mat) => {
       const shader = mat as unknown as THREE.ShaderMaterial;
       if (shader.uniforms?.uOpacity) shader.uniforms.uOpacity.value = fade;
-      else mat.opacity = CROWN_OPACITY * fade;
+      else {
+        mat.opacity = (CROWN_MATERIAL === "metal" ? 1 : CROWN_OPACITY) * fade;
+        mat.transparent = CROWN_MATERIAL !== "metal" || fade < 0.999;
+      }
     });
     // Holographic crown: grid and frost follow the crown as it spins.
     const crownObj = blob.userData.crown as THREE.Object3D | undefined;
@@ -828,6 +846,34 @@ function DriftingGlobe({
 // Outline of an eight-point compass sparkle: long spikes on the main axes,
 // shorter ones on the diagonals, and concave sides between them.
 // Fades the background from night-sky navy to white as scroll progresses.
+// A dark photo studio for the silver crown to reflect: black all round with
+// a few long light strips and soft boxes, so the metal gets crisp, high-
+// contrast highlights and deep dark reflections (like chrome), not an even
+// grey glow.
+function studioScene() {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#050506");
+  const light = (w: number, h: number, pos: [number, number, number], rot: [number, number, number], v: number) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(v, v, v), side: THREE.DoubleSide })
+    );
+    m.position.set(...pos);
+    m.rotation.set(...rot);
+    scene.add(m);
+  };
+  // Big soft box above, a bit to the front.
+  light(6, 3, [0, 5, 1.5], [Math.PI / 2, 0, 0], 2.2);
+  // Tall strips left and right (long vertical highlights on the spikes).
+  light(0.5, 6, [-5, 1, 1], [0, Math.PI / 2.4, 0], 3);
+  light(0.5, 6, [5, 1, 0.5], [0, -Math.PI / 2.4, 0], 2.4);
+  // Front-low strip (bright edge along the band).
+  light(8, 0.35, [0, -0.6, 5], [0, 0, 0], 1.6);
+  // Dim back panel so the back isn't pure black.
+  light(10, 4, [0, 1, -6], [0, 0, 0], 0.25);
+  return scene;
+}
+
 // A soft haze of light round the crown (after Julia's drawing): a glow
 // behind and around the crown, and a pool of light on the ground at its foot.
 // Added on top (additive) and faint, so it reads as lit mist, not neon.
