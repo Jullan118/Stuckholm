@@ -895,7 +895,28 @@ function skyPoint(az: number, el: number) {
   ).multiplyScalar(SKY_DISTANCE);
 }
 
-function SkyField({ progress }: { progress: number }) {
+// Stars below the horizon, where the grid usually is. Only shown during the
+// glitch, when the grid disappears, so the whole black surface is full of
+// stars. Down to this elevation (radians below the horizon).
+const GLITCH_SKY_EL_MIN = -0.75;
+
+function SkyField({
+  progress,
+  elMin = SKY_EL_MIN,
+  elMax = SKY_EL_MAX,
+  onlyInGlitch,
+}: {
+  progress: number;
+  elMin?: number;
+  elMax?: number;
+  // When given, the stars show only while the glitch runs.
+  onlyInGlitch?: React.RefObject<HTMLDivElement>;
+}) {
+  // Same density of stars as the normal sky, whatever the height of the band.
+  const density = (elMax - elMin) / (SKY_EL_MAX - SKY_EL_MIN);
+  const starCount = Math.round(SKY_STAR_COUNT * density);
+  const sparkleCount = Math.round(SKY_SPARKLE_COUNT * density);
+  const groupRef = React.useRef<THREE.Group>(null);
   const { camera } = useThree();
   const progressRef = React.useRef(progress);
 
@@ -904,21 +925,21 @@ function SkyField({ progress }: { progress: number }) {
   }, [progress]);
 
   const dotGeometry = React.useMemo(() => {
-    const arr = new Float32Array(SKY_STAR_COUNT * 3);
-    for (let i = 0; i < SKY_STAR_COUNT; i++) {
-      const p = skyPoint((Math.random() * 2 - 1) * 1.3, SKY_EL_MIN + Math.random() * (SKY_EL_MAX - SKY_EL_MIN));
+    const arr = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const p = skyPoint((Math.random() * 2 - 1) * 1.3, elMin + Math.random() * (elMax - elMin));
       arr.set([p.x, p.y, p.z], i * 3);
     }
     return new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(arr, 3));
-  }, []);
+  }, [starCount, elMin, elMax]);
 
   const sparkles = React.useMemo(
     () =>
-      Array.from({ length: SKY_SPARKLE_COUNT }, (_, i) => ({
-        pos: skyPoint((Math.random() * 2 - 1) * 1.3, SKY_EL_MIN + Math.random() * (SKY_EL_MAX - SKY_EL_MIN)),
-        size: i < 50 ? 10 + Math.random() * 8 : 6 + Math.random() * 5,
+      Array.from({ length: sparkleCount }, (_, i) => ({
+        pos: skyPoint((Math.random() * 2 - 1) * 1.3, elMin + Math.random() * (elMax - elMin)),
+        size: i < sparkleCount * 0.6 ? 10 + Math.random() * 8 : 6 + Math.random() * 5,
       })),
-    []
+    [sparkleCount, elMin, elMax]
   );
   const sparkleGeometry = React.useMemo(
     () => new THREE.BufferGeometry().setFromPoints(sparkleOutline(1)),
@@ -944,11 +965,14 @@ function SkyField({ progress }: { progress: number }) {
     const fade = 1 - THREE.MathUtils.clamp(progressRef.current, 0, 1);
     materials.dots.opacity = fade;
     materials.line.opacity = fade;
+    if (onlyInGlitch && groupRef.current) {
+      groupRef.current.visible = isGlitching(onlyInGlitch.current);
+    }
     // Turn the discs to face the camera.
   });
 
   return (
-    <group>
+    <group ref={groupRef} visible={!onlyInGlitch}>
       <points geometry={dotGeometry} material={materials.dots} />
       {sparkles.map((s, i) => (
         <lineLoop
@@ -1089,6 +1113,9 @@ export function StuckholmGlobe({
         <directionalLight position={[9, 2, 4]} intensity={CROWN_FILL_LIGHT} />
         <SceneBackground progress={scrollProgress} />
         <SkyField progress={scrollProgress} />
+        {!backgroundOnly && (
+          <SkyField progress={scrollProgress} elMin={GLITCH_SKY_EL_MIN} elMax={SKY_EL_MIN} onlyInGlitch={containerRef} />
+        )}
         <FitCamera />
         {!backgroundOnly && (
           <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchRef={containerRef} />
