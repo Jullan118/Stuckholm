@@ -12,12 +12,18 @@ const GLOBE_URL =
   process.env.THEME_GLOBE_URL ||
   "https://raw.githubusercontent.com/Jullan118/Stuckholm/main/public/models/globe_2610_v5.glb";
 
+// The crown on the home page, served the same way as the globe.
+const CROWN_URL =
+  process.env.THEME_CROWN_URL ||
+  "https://raw.githubusercontent.com/Jullan118/Stuckholm/main/public/models/crown.glb";
+
 execSync("npx vite build --config vite.theme.config.ts", {
   stdio: "inherit",
   env: {
     ...process.env,
     VITE_USE_HASH_ROUTER: "1",
     VITE_BLOB_MODEL_URL: GLOBE_URL,
+    VITE_CROWN_MODEL_URL: CROWN_URL,
   },
 });
 

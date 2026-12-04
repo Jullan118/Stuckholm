@@ -3,11 +3,19 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float, useGLTF } from "@react-three/drei";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 // The blob is a Rhino/Grasshopper export (blobben.glb). It is re-centred and
 // re-scaled in code, so the file's own units don't matter.
 export const BLOB_MODEL_URL: string =
   (import.meta.env.VITE_BLOB_MODEL_URL as string | undefined) || "/models/globe_2610_v5.glb";
+// The crown (Julia's model) replaces the globe body on the home page. The
+// letter ring still comes from the globe file above, so it orbits the crown
+// exactly as it orbited the globe.
+export const CROWN_MODEL_URL: string =
+  (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown.glb";
+// Crown width compared with the globe's (1 = as wide as the globe was).
+const CROWN_SIZE = 1;
 const BLOB_RADIUS = 3.2; // 20 % mindre än 4.0
 // Scales the letter ring around the globe. 1 = as placed in blobben.glb.
 const LETTER_SCALE = 1;
@@ -62,6 +70,7 @@ const STAR = "#ffffff";
 
 
 useGLTF.preload(BLOB_MODEL_URL);
+useGLTF.preload(CROWN_MODEL_URL);
 
 // The 16 "Raven" meshes are the letters; everything else is the blob.
 // three.js turns spaces into underscores, so match on the prefix.
@@ -176,6 +185,61 @@ export function createBlobFromModel(scene: THREE.Object3D, fillColor: string = G
   return { blob: root, letters };
 }
 
+// Home page: the crown in the globe's place, with the globe's letter ring.
+// The crown is centred where the globe was and scaled so it is as wide as
+// the globe, so the ring keeps the same distance around it.
+export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: THREE.Object3D) {
+  const { blob: globe, letters } = createBlobFromModel(globeScene);
+
+  // Globe width in the scene, after createBlobFromModel's scaling.
+  globe.updateMatrixWorld(true);
+  const globeBox = new THREE.Box3().setFromObject(globe);
+  const globeSize = globeBox.getSize(new THREE.Vector3());
+  const globeWidth = Math.max(globeSize.x, globeSize.z);
+
+  const crown = crownScene.clone(true);
+  crown.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(crown);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const scale = (globeWidth * CROWN_SIZE) / Math.max(size.x, size.z);
+  crown.scale.setScalar(scale);
+  crown.position.copy(center).multiplyScalar(-scale);
+
+  // Each mesh gets its own copy of the silver material, so it can fade out
+  // on scroll without changing the cached file.
+  crown.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+    mat.transparent = true;
+    mat.opacity = GLOBE_START_OPACITY;
+    mat.depthWrite = true;
+    mesh.material = mat;
+  });
+
+  const holder = new THREE.Group();
+  holder.add(crown);
+  return { blob: holder, letters };
+}
+
+// Silver needs something to reflect, or it renders almost black against the
+// night sky. A soft studio room, built in code (no download).
+function CrownEnvironment() {
+  const { gl, scene } = useThree();
+  React.useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = env;
+    return () => {
+      scene.environment = null;
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
+
 type DragState = { dragging: boolean; deltaX: number; deltaY: number };
 
 // Shared between the 3D scene and the custom cursor drawn on top of it.
@@ -227,9 +291,10 @@ function DriftingGlobe({
   const yawRef = React.useRef(0);
   const pitchRef = React.useRef(0);
   const gltf = useGLTF(BLOB_MODEL_URL);
+  const crownGltf = useGLTF(CROWN_MODEL_URL);
   const { blob, letters } = React.useMemo(
-    () => createBlobFromModel(gltf.scene),
-    [gltf.scene]
+    () => createCrownWithLetters(gltf.scene, crownGltf.scene),
+    [gltf.scene, crownGltf.scene]
   );
 
   React.useEffect(() => {
@@ -783,6 +848,7 @@ export function StuckholmGlobe({
         <SceneBackground progress={scrollProgress} />
         <SkyField progress={scrollProgress} />
         <FitCamera />
+        {!backgroundOnly && <CrownEnvironment />}
         {!backgroundOnly && (
           <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} />
         )}
