@@ -3,7 +3,6 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float, useGLTF } from "@react-three/drei";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 // The blob is a Rhino/Grasshopper export (blobben.glb). It is re-centred and
 // re-scaled in code, so the file's own units don't matter.
@@ -16,14 +15,14 @@ export const CROWN_MODEL_URL: string =
   (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown.glb";
 // Crown width compared with the globe's (1 = as wide as the globe was; 1.38 = 20 % and then 15 % larger).
 const CROWN_SIZE = 1.38;
-// How opaque the crown is at the top of the page (0.9 = 10 % transparent).
-const CROWN_OPACITY = 0.9;
+// How opaque the crown is at the top of the page (0.7 = 30 % transparent).
+const CROWN_OPACITY = 0.7;
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
 const CROWN_LEAN = 0;
-// Matt silver instead of glassy: rougher surface, no clear lacquer layer,
-// weaker reflections. Roughness 0 = mirror, 1 = fully matt (file had 0.38).
-const CROWN_ROUGHNESS = 0.6;
-const CROWN_REFLECTION = 0.6;
+// Same look as the globe had: light grey, matt, no shine, and see-through
+// enough that the grid shows behind it. Roughness 0 = mirror, 1 = fully matt.
+const CROWN_ROUGHNESS = 0.8;
+const CROWN_METALNESS = 0.2;
 const BLOB_RADIUS = 3.2; // 20 % mindre än 4.0
 // Scales the letter ring around the globe. 1 = as placed in blobben.glb.
 const LETTER_SCALE = 1;
@@ -226,8 +225,9 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh) return;
     const mat = (mesh.material as THREE.MeshPhysicalMaterial).clone();
+    mat.color = new THREE.Color(GLOBE_GREY);
     mat.roughness = CROWN_ROUGHNESS;
-    mat.envMapIntensity = CROWN_REFLECTION;
+    mat.metalness = CROWN_METALNESS;
     if (mat.isMeshPhysicalMaterial) {
       mat.clearcoat = 0;
       mat.transmission = 0;
@@ -244,22 +244,6 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
   return { blob: holder, letters };
 }
 
-// Silver needs something to reflect, or it renders almost black against the
-// night sky. A soft studio room, built in code (no download).
-function CrownEnvironment() {
-  const { gl, scene } = useThree();
-  React.useEffect(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = env;
-    return () => {
-      scene.environment = null;
-      env.dispose();
-      pmrem.dispose();
-    };
-  }, [gl, scene]);
-  return null;
-}
 
 type DragState = { dragging: boolean; deltaX: number; deltaY: number };
 
@@ -412,7 +396,7 @@ function DriftingGlobe({
   return (
     // Outer group: the lean (30 degrees to the right) and 10 % larger size.
     // The inner group keeps the drag and spin.
-    <group position={[6.5, 14, 3.8]} rotation={[0, 0, CROWN_LEAN]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
+    <group position={[0, 14, 3.8]} rotation={[0, 0, CROWN_LEAN]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
       <group ref={groupRef} scale={1.08}>
         <Float speed={1.5} rotationIntensity={0} floatIntensity={0.4}>
           <primitive object={blob} />
@@ -869,7 +853,6 @@ export function StuckholmGlobe({
         <SceneBackground progress={scrollProgress} />
         <SkyField progress={scrollProgress} />
         <FitCamera />
-        {!backgroundOnly && <CrownEnvironment />}
         {!backgroundOnly && (
           <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} />
         )}
