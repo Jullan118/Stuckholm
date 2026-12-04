@@ -18,6 +18,12 @@ export const CROWN_MODEL_URL: string =
 const CROWN_SIZE = 1.38;
 // How opaque the crown is at the top of the page (0.9 = 10 % transparent).
 const CROWN_OPACITY = 0.9;
+// Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
+const CROWN_LEAN = 0;
+// Matt silver instead of glassy: rougher surface, no clear lacquer layer,
+// weaker reflections. Roughness 0 = mirror, 1 = fully matt (file had 0.38).
+const CROWN_ROUGHNESS = 0.6;
+const CROWN_REFLECTION = 0.6;
 const BLOB_RADIUS = 3.2; // 20 % mindre än 4.0
 // Scales the letter ring around the globe. 1 = as placed in blobben.glb.
 const LETTER_SCALE = 1;
@@ -219,7 +225,14 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
   crown.traverse((child) => {
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh) return;
-    const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+    const mat = (mesh.material as THREE.MeshPhysicalMaterial).clone();
+    mat.roughness = CROWN_ROUGHNESS;
+    mat.envMapIntensity = CROWN_REFLECTION;
+    if (mat.isMeshPhysicalMaterial) {
+      mat.clearcoat = 0;
+      mat.transmission = 0;
+      mat.specularIntensity = 0.3;
+    }
     mat.transparent = true;
     mat.opacity = CROWN_OPACITY;
     mat.depthWrite = true;
@@ -275,7 +288,7 @@ const HOVER_RADIUS = 0.85;
 const PITCH_LIMIT = 0.9; // radians, about 50 degrees
 // Resting tilt: the globe's top leans towards the viewer (about 23 degrees),
 // on top of the sideways lean.
-const GLOBE_BASE_PITCH = 0.4; // radians; positive = top leans forward, towards the screen
+const GLOBE_BASE_PITCH = 0; // radians; positive = top leans forward. 0: the crown stands straight (was 0.4 for the globe)
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
 // The globe and its letter ring share one drag group, so the ring turns with
@@ -399,7 +412,7 @@ function DriftingGlobe({
   return (
     // Outer group: the lean (30 degrees to the right) and 10 % larger size.
     // The inner group keeps the drag and spin.
-    <group position={[6.5, 14, 3.8]} rotation={[0, 0, -Math.PI / 6]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
+    <group position={[6.5, 14, 3.8]} rotation={[0, 0, CROWN_LEAN]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
       <group ref={groupRef} scale={1.08}>
         <Float speed={1.5} rotationIntensity={0} floatIntensity={0.4}>
           <primitive object={blob} />
