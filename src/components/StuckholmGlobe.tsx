@@ -348,6 +348,29 @@ function UfoBeam({ top, radius, length, fadeRef }: {
   );
 }
 
+// True while the CSS glitch runs (read from its clock, so the 3D scene
+// changes exactly when the glitch shows).
+function isGlitching(el: HTMLElement | null) {
+  const anim = el
+    ?.getAnimations()
+    .find((a) => (a as CSSAnimation).animationName === "stuck-glitch");
+  if (!anim || anim.currentTime == null) return false;
+  const t = (Number(anim.currentTime) % GLITCH_CYCLE_MS) / GLITCH_CYCLE_MS;
+  return t >= GLITCH_FROM && t < GLITCH_TO;
+}
+
+// Hides what's inside it while the glitch runs (used for the grid).
+function HideInGlitch({ glitchRef, children }: {
+  glitchRef: React.RefObject<HTMLDivElement>;
+  children: React.ReactNode;
+}) {
+  const ref = React.useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (ref.current) ref.current.visible = !isGlitching(glitchRef.current);
+  });
+  return <group ref={ref}>{children}</group>;
+}
+
 // S:t Erik's head, shown only while the glitch runs. It always faces the
 // camera and sits inside the crown, so the crown's front edge covers the top
 // of his hair like a real crown on a head.
@@ -374,17 +397,7 @@ function StErik({
   useFrame((state) => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    // Read the CSS glitch's clock, so the head shows exactly when it glitches.
-    let on = false;
-    const el = glitchRef.current;
-    const anim = el
-      ?.getAnimations()
-      .find((a) => (a as CSSAnimation).animationName === "stuck-glitch");
-    if (anim && anim.currentTime != null) {
-      const t = (Number(anim.currentTime) % GLITCH_CYCLE_MS) / GLITCH_CYCLE_MS;
-      on = t >= GLITCH_FROM && t < GLITCH_TO;
-    }
-    mesh.visible = on && fadeRef.current > 0.4;
+    mesh.visible = isGlitching(glitchRef.current) && fadeRef.current > 0.4;
     if (mesh.visible) mesh.lookAt(state.camera.position);
   });
 
@@ -1049,7 +1062,9 @@ export function StuckholmGlobe({
         {!backgroundOnly && (
           <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchRef={containerRef} />
         )}
-        {/* Linjenätet under globen. Tonas bort när bakgrunden blir vit. */}
+        {/* Linjenätet under globen. Tonas bort när bakgrunden blir vit,
+            och försvinner helt under glitchen. */}
+        <HideInGlitch glitchRef={containerRef}>
         <GravityGrid
           wells={[MAIN_WELL]}
           size={303.6 * SCENE_SIZE}
@@ -1064,6 +1079,7 @@ export function StuckholmGlobe({
           clearFade={0}
           opacity={0.45 * (1 - scrollProgress)}
         />
+        </HideInGlitch>
       </Canvas>
     </div>
   );
