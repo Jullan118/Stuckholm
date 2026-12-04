@@ -12,9 +12,9 @@ export const HOLO = {
   // Glass body: how see-through it is (0 = invisible, 1 = solid) where it
   // faces the viewer, and at its edges (glass gets more solid at grazing
   // angles).
-  bodyAlpha: 0.2,
-  edgeAlpha: 0.6,
-  glass: "#a7acb3", // tint of the glass (grey; the dark comes from the see-through)
+  bodyAlpha: 0.95, // 5 % see-through
+  edgeAlpha: 0.95,
+  glass: "#b8bdc4", // tint of the glass (grey; the dark comes from the see-through)
   // Thin light lines along sharp edges and ornaments: strength and how
   // sharp an edge must be before it lights up.
   lineStrength: 0.55,
@@ -25,7 +25,7 @@ export const HOLO = {
   // shows it (0 = none, 1 = everywhere). Faint.
   gridSpacing: 0.0042, // crown file units (the crown is about 0.13 wide)
   gridCoverage: 0.45,
-  gridStrength: 0.35,
+  gridStrength: 0, // off: no grid lines on the crown
   // Frost: fine grain in the glass.
   frost: 0.06,
   // Silver-white reflections from soft studio lights.
@@ -67,6 +67,7 @@ const fragmentShader = /* glsl */ `
   uniform float uReflection;
   uniform float uOpacity;
   uniform float uBack;
+  uniform float uMaxAlpha;
   varying vec3 vN;
   varying vec3 vV;
   varying vec3 vP;
@@ -98,7 +99,7 @@ const fragmentShader = /* glsl */ `
 
     // Glass body: see-through where it faces you, more solid at the edges.
     float alpha = mix(uBodyAlpha, uEdgeAlpha, fres);
-    vec3 col = uGlass * (0.35 + 0.65 * fres);
+    vec3 col = uGlass * (0.5 + 0.5 * fres);
 
     // Frost: fine grain, a little lighter and more solid in places.
     float grain = noise(vP * 2500.0);
@@ -129,7 +130,7 @@ const fragmentShader = /* glsl */ `
 
     float light = max(max(line * uLine, rim), 0.0) + grid + refl;
     col = col + vec3(light);
-    alpha = clamp(alpha + light * 0.8, 0.0, 1.0);
+    alpha = clamp(alpha + light * 0.8, 0.0, uMaxAlpha);
 
     if (uBack > 0.5) {
       // Far side: darker and more see-through, gives the glass depth.
@@ -157,6 +158,7 @@ function makeHolo(back: boolean) {
       uReflection: { value: HOLO.reflection },
       uOpacity: { value: 1 },
       uBack: { value: back ? 1 : 0 },
+      uMaxAlpha: { value: HOLO.bodyAlpha },
       uCrownInv: { value: new THREE.Matrix4() },
     },
     vertexShader,
