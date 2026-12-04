@@ -39,6 +39,10 @@ const UFO_BEAM_LENGTH = 0.9; // in crown heights
 // Glitch: for the length of the glitch, S:t Erik's head from Stockholm's
 // coat of arms appears under the crown, so he is wearing it. The timing
 // follows the CSS glitch in index.css (20 s loop, glitch at 5.2 %-7.8 %, 0.6 s).
+// The glitch is paused for now (Julia works on the crown and the grid
+// first). true = glitch back on, with S:t Erik and the stars; nothing else
+// needs changing.
+const GLITCH_ON = false;
 const GLITCH_CYCLE_MS = 20000;
 const GLITCH_FROM = 0.052;
 const GLITCH_TO = 0.078;
@@ -1146,7 +1150,7 @@ export function StuckholmGlobe({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-full stuck-glitch"
+      className={`relative w-full h-full${GLITCH_ON ? " stuck-glitch" : ""}`}
       style={{
         cursor: interactive ? undefined : isDragging ? "grabbing" : "grab",
         // "pan-y" keeps vertical swipes for page scrolling on touch screens,
