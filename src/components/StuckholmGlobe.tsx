@@ -411,7 +411,9 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     mesh.renderOrder = 2; // after S:t Erik's head in the glitch
     mat.transparent = true;
     mat.opacity = CROWN_MATERIAL === "metal" ? 1 : CROWN_OPACITY;
-    mat.transparent = CROWN_MATERIAL !== "metal";
+    // Always transparent, so the crown can fade out on scroll (at opacity 1
+    // it still looks solid).
+    mat.transparent = true;
     mat.depthWrite = true;
     mesh.material = mat;
   });
@@ -755,12 +757,19 @@ function DriftingGlobe({
       wear.rotation.x = glitch ? -CROWN_WEAR_TILT : 0;
       wear.position.y = crownBottom * 1.08 + (glitch ? crownHeight * 1.08 * CROWN_WEAR_LIFT : 0);
     }
+    // The orbiting text fades out with the crown.
+    letters.traverse((child) => {
+      const m = (child as THREE.Mesh).material as THREE.Material & { opacity: number; userData: any } | undefined;
+      if (!m) return;
+      if (m.userData.baseOpacity === undefined) m.userData.baseOpacity = m.opacity;
+      m.transparent = true;
+      m.opacity = m.userData.baseOpacity * fade;
+    });
     bodyMaterials.forEach((mat) => {
       const shader = mat as unknown as THREE.ShaderMaterial;
       if (shader.uniforms?.uOpacity) shader.uniforms.uOpacity.value = fade;
       else {
         mat.opacity = (CROWN_MATERIAL === "metal" ? 1 : CROWN_OPACITY) * fade;
-        mat.transparent = CROWN_MATERIAL !== "metal" || fade < 0.999;
       }
     });
     // Holographic crown: grid and frost follow the crown as it spins.
@@ -1506,7 +1515,7 @@ export function StuckholmGlobe({
           <EffectComposer multisampling={0} frameBufferType={THREE.UnsignedByteType}>
             <Bloom
               mipmapBlur
-              intensity={BLOOM_INTENSITY}
+              intensity={BLOOM_INTENSITY * (1 - THREE.MathUtils.smoothstep(scrollProgress, 0.2, 0.9))}
               luminanceThreshold={BLOOM_THRESHOLD}
               luminanceSmoothing={0.08}
               radius={BLOOM_RADIUS}
