@@ -44,7 +44,7 @@ const GLITCH_TO = 0.078;
 const ERIK_WIDTH = 1.15;
 // During the glitch, the crown and S:t Erik shrink together and move up so
 // all of him fits on screen (1 = no change).
-const GLITCH_SCALE = 0.55;
+const GLITCH_SCALE = 1; // 1 = the crown keeps its size and place in the glitch
 // How much of the way the glitch moves them up to centre (1 = fully centred
 // in 3D; lower = they sit lower on screen, since the camera looks down).
 const GLITCH_LIFT = 0.55;
@@ -560,7 +560,7 @@ function DriftingGlobe({
       const glitch = isGlitching(glitchRef.current);
       const g = glitch ? GLITCH_SCALE : 1;
       hover.scale.setScalar(g);
-      const lift = glitch ? -glitchMid * g * GLITCH_LIFT : 0;
+      const lift = glitch && GLITCH_SCALE !== 1 ? -glitchMid * g * GLITCH_LIFT : 0;
       hover.position.y = lift + Math.sin(t * UFO_BOB_SPEED) * UFO_BOB;
       hover.rotation.x = Math.sin(t * UFO_ROCK_SPEED) * UFO_ROCK;
       hover.rotation.z = Math.cos(t * UFO_ROCK_SPEED * 0.8) * UFO_ROCK;
