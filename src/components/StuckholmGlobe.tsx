@@ -174,32 +174,28 @@ const CROWN_WELLS: Well[] = [
 // the foot. Heights in the grid's own units (the grid sits at GRID_Y).
 const GRID_Y = 1.27 * SCENE_SIZE;
 // How far the landscape lies below the crown's foot (the rise up to it).
-const FUNNEL_RISE = 16;
+const FUNNEL_RISE = 22;
 // How far out the rise reaches, in crown radii (larger = softer slope).
 const FUNNEL_WIDTH = 0.9;
-// The hollow round the crown: where it is deepest (in crown radii from the
-// centre) and how deep (grid units).
-const FUNNEL_DIP_AT = 1.75;
-const FUNNEL_DIP_DEPTH = 16;
-// How much the ground nearest the viewer rises (grid units).
-const FRONT_RISE = 28;
+// Plateau the crown stands on: its edge (the light rim) in crown radii from
+// the centre, and how far out the ground takes to round off down to the
+// landscape.
+const PLATEAU_RADIUS = 1.3;
+const PLATEAU_FALL = 1.6;
 const CROWN_FUNNEL: Funnel = {
   center: BOWL_CENTER,
   footRadius: CROWN_FOOT_RADIUS * 1.02,
   footHeight: CROWN_FOOT_Y - GRID_Y + 0.5,
   landHeight: CROWN_FOOT_Y - GRID_Y + 0.5 - FUNNEL_RISE,
   width: CROWN_FOOT_RADIUS * FUNNEL_WIDTH,
-  // The crown stands raised in a hollow: a soft dip just outside the text.
-  dip: {
-    radius: CROWN_FOOT_RADIUS * FUNNEL_DIP_AT,
-    width: CROWN_FOOT_RADIUS * 0.55,
-    depth: FUNNEL_DIP_DEPTH,
-  },
-  // The ground nearest the viewer rises, so you look down into the hollow.
-  front: {
-    from: BOWL_CENTER[1] + CROWN_FOOT_RADIUS * 1.3,
-    to: BOWL_CENTER[1] + CROWN_FOOT_RADIUS * 3.2,
-    height: FRONT_RISE,
+  // After Julia's vector drawing: the crown stands on a raised plateau with a
+  // light rim just outside the text; from there the ground rounds off down to
+  // the landscape.
+  plateau: {
+    radius: CROWN_FOOT_RADIUS * PLATEAU_RADIUS,
+    fall: CROWN_FOOT_RADIUS * PLATEAU_FALL,
+    rimGlow: 0.7,
+    rimWidth: CROWN_FOOT_RADIUS * 0.08,
   },
 };
 // Soft waves over the whole landscape (after Julia's reference picture):
@@ -1378,8 +1374,9 @@ export function StuckholmGlobe({
                   // landscape.
                   calm: {
                     center: BOWL_CENTER,
-                    inner: CROWN_FOOT_RADIUS * 1.4,
-                    outer: CROWN_FOOT_RADIUS * 3.2,
+                    // Waves roll right up to the plateau, as in the drawing.
+                    inner: CROWN_FOOT_RADIUS * 1.5,
+                    outer: CROWN_FOOT_RADIUS * 2.4,
                   },
                 }
           }

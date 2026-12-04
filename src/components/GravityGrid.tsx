@@ -110,6 +110,11 @@ export type Funnel = {
   /** The ground nearest the viewer rises: from grid z `from` to `to` it
    *  climbs by `height` (positive z = towards the camera). */
   front?: { from: number; to: number; height: number };
+  /** Plateau (after Julia's vector drawing): the ground stays at the foot's
+   *  height out to `radius`, then rounds off downwards (a convex shoulder)
+   *  to the landscape over `fall`. The plateau's edge gets a light rim.
+   *  Replaces the concave rise when given. */
+  plateau?: { radius: number; fall: number; rimGlow: number; rimWidth: number };
 };
 
 /** Moves a grid point (x, z) for a funnel: pulled in towards the foot, and
@@ -124,7 +129,14 @@ export function funnelPoint(x: number, z: number, f: Funnel): [number, number, n
   const k = r > 1e-6 ? r2 / r : 0;
   const nx = f.center[0] + dx * k;
   const nz = f.center[1] + dz * k;
-  const rise = Math.exp(-(r2 - f.footRadius) / f.width);
+  let rise: number;
+  if (f.plateau) {
+    const t = Math.min(1, Math.max(0, (r2 - f.plateau.radius) / f.plateau.fall));
+    // Rounded shoulder: flat on top, falls off, eases into the landscape.
+    rise = 0.5 * (1 + Math.cos(Math.PI * t));
+  } else {
+    rise = Math.exp(-(r2 - f.footRadius) / f.width);
+  }
   let h = f.landHeight + (f.footHeight - f.landHeight) * rise;
   if (f.dip) {
     const d = (r2 - f.dip.radius) / f.dip.width;
@@ -260,10 +272,15 @@ export default function GravityGrid({
       const depthT = Math.pow(t, 1.4);
       // How far the grid has sunk here: 0 at the rim, 1 at the bottom of the well.
       const sink = funnel
-        ? Math.exp(
-            -(Math.hypot(x - funnel.center[0], z - funnel.center[1]) - funnel.footRadius) /
-              (funnel.width * 0.8)
-          )
+        ? (() => {
+            const r = Math.hypot(x - funnel.center[0], z - funnel.center[1]);
+            let v = Math.exp(-(r - funnel.footRadius) / (funnel.width * 0.8));
+            if (funnel.plateau) {
+              const d = (r - funnel.plateau.radius) / funnel.plateau.rimWidth;
+              v += funnel.plateau.rimGlow * Math.exp(-d * d);
+            }
+            return v;
+          })()
         : crater
         ? 1 - smooth((craterR(x, z) - crater.footRadius) / (crater.outerRadius - crater.footRadius))
         : Math.min(1, Math.max(0, -heightAt(x, z) / depth));
