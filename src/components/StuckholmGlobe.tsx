@@ -16,6 +16,8 @@ export const CROWN_MODEL_URL: string =
   (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown.glb";
 // Crown width compared with the globe's (1 = as wide as the globe was).
 const CROWN_SIZE = 1;
+// How opaque the crown is at the top of the page (0.9 = 10 % transparent).
+const CROWN_OPACITY = 0.9;
 const BLOB_RADIUS = 3.2; // 20 % mindre än 4.0
 // Scales the letter ring around the globe. 1 = as placed in blobben.glb.
 const LETTER_SCALE = 1;
@@ -191,6 +193,12 @@ export function createBlobFromModel(scene: THREE.Object3D, fillColor: string = G
 export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: THREE.Object3D) {
   const { blob: globe, letters } = createBlobFromModel(globeScene);
 
+  // The cross of hand-drawn capitals ("Handskiss versal") sat on top of the
+  // globe; it doesn't belong on the crown, so only the orbiting band is kept.
+  letters.children
+    .filter((child) => child.name.replace(/ /g, "_").startsWith("Handskiss_versal"))
+    .forEach((child) => letters.remove(child));
+
   // Globe width in the scene, after createBlobFromModel's scaling.
   globe.updateMatrixWorld(true);
   const globeBox = new THREE.Box3().setFromObject(globe);
@@ -213,7 +221,7 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     if (!mesh.isMesh) return;
     const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
     mat.transparent = true;
-    mat.opacity = GLOBE_START_OPACITY;
+    mat.opacity = CROWN_OPACITY;
     mat.depthWrite = true;
     mesh.material = mat;
   });
@@ -335,7 +343,7 @@ function DriftingGlobe({
     // is gone by the time the background is white.
     const fade = 1 - THREE.MathUtils.smoothstep(progressRef.current, 0.2, 0.9);
     bodyMaterials.forEach((mat) => {
-      mat.opacity = GLOBE_START_OPACITY * fade;
+      mat.opacity = CROWN_OPACITY * fade;
     });
 
     const drag = dragRef.current;
