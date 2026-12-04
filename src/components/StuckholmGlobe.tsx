@@ -2,6 +2,7 @@ import * as React from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { makeOutlineMaterial } from "@/lib/inkMaterial";
+import { applyHoloMaterial } from "@/lib/holoMaterial";
 import { bakeToneMap, makeWovenMaterial } from "@/lib/wovenMaterial";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
@@ -20,6 +21,9 @@ export const CROWN_MODEL_URL: string =
 const CROWN_SIZE = 1.38;
 // How opaque the crown is at the top of the page (0.9 = 10 % transparent).
 const CROWN_OPACITY = 0.9;
+// Crown material: "holo" = holographic glass artefact (see holoMaterial.ts),
+// "matte" = the earlier matt grey. Switch back by changing this one word.
+const CROWN_MATERIAL: "holo" | "matte" = "holo";
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
 const CROWN_LEAN = 0;
 // Lifts the crown (with its letter ring) above the grid, in world units
@@ -347,8 +351,15 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     child.renderOrder = 2;
   });
 
+  if (CROWN_MATERIAL === "holo") {
+    const holoMaterials = applyHoloMaterial(crown);
+    // Each frame the holo materials need the crown's own units (see below).
+    crown.userData.holoMaterials = holoMaterials;
+  }
+
   const holder = new THREE.Group();
   holder.add(crown);
+  holder.userData.crown = crown;
   const crownRadius = (Math.max(size.x, size.z) * scale) / 2;
   return { blob: holder, letters, crownBottom, crownHeight, crownRadius };
 }
@@ -648,8 +659,18 @@ function DriftingGlobe({
       wear.position.y = crownBottom * 1.08 + (glitch ? crownHeight * 1.08 * CROWN_WEAR_LIFT : 0);
     }
     bodyMaterials.forEach((mat) => {
-      mat.opacity = CROWN_OPACITY * fade;
+      const shader = mat as unknown as THREE.ShaderMaterial;
+      if (shader.uniforms?.uOpacity) shader.uniforms.uOpacity.value = fade;
+      else mat.opacity = CROWN_OPACITY * fade;
     });
+    // Holographic crown: grid and frost follow the crown as it spins.
+    const crownObj = blob.userData.crown as THREE.Object3D | undefined;
+    const holo = crownObj?.userData.holoMaterials as THREE.ShaderMaterial[] | undefined;
+    if (crownObj && holo) {
+      crownObj.updateMatrixWorld();
+      const inv = holo[0].uniforms.uCrownInv.value as THREE.Matrix4;
+      inv.copy(crownObj.matrixWorld).invert();
+    }
 
     const drag = dragRef.current;
     if (drag.dragging) {
