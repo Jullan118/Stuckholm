@@ -62,7 +62,28 @@ type GravityGridProps = {
   clearHalf?: number;
   position?: [number, number, number];
   rotation?: [number, number, number];
+  /** Soft waves over the whole net, like gentle hills or a swell at sea.
+   *  amplitude: height of the waves (world units); wavelength: distance from
+   *  one crest to the next. */
+  waves?: {
+    amplitude: number;
+    wavelength: number;
+    /** Calm area: no waves inside `inner`, full waves from `outer` outwards
+     *  (distances from `center`, in the grid's own x/z). */
+    calm?: { center: [number, number]; inner: number; outer: number };
+  };
 };
+
+/** Height of the soft waves at (x, z): a few overlapping swells. */
+export function waveAt(x: number, z: number, amplitude: number, wavelength: number): number {
+  const k = (Math.PI * 2) / wavelength;
+  return (
+    amplitude *
+    (0.55 * Math.sin(x * k * 0.8 + 1.3) * Math.cos(z * k * 0.6 + 0.4) +
+      0.35 * Math.sin((x * 0.7 - z * 0.5) * k + 0.7) +
+      0.2 * Math.sin((x * 0.3 + z * 0.9) * k * 1.7 + 2.1))
+  );
+}
 
 /**
  * A wireframe grid that dips in the middle, like the spacetime images.
@@ -85,6 +106,7 @@ export default function GravityGrid({
   clearHalf = 0,
   position = [0, 0.4, 0],
   rotation = [0, 0, 0],
+  waves,
 }: GravityGridProps) {
   const { points, colors } = useMemo(() => {
     const step = size / divisions;
@@ -101,7 +123,14 @@ export default function GravityGrid({
     const vertex = (i: number, j: number) => {
       const x = -half + i * step;
       const z = -half + j * step;
-      return [x, heightAt(x, z), z] as [number, number, number];
+      let wave = waves ? waveAt(x, z, waves.amplitude, waves.wavelength) : 0;
+      if (waves?.calm) {
+        const c = waves.calm;
+        const d = Math.hypot(x - c.center[0], z - c.center[1]);
+        const t = Math.min(1, Math.max(0, (d - c.inner) / (c.outer - c.inner)));
+        wave *= t * t * (3 - 2 * t);
+      }
+      return [x, heightAt(x, z) + wave, z] as [number, number, number];
     };
     // Brightness 0..1. Lines are lit near the globe (the mass) and near the
     // camera, and fade into the dark further away, like the reference image.
@@ -144,7 +173,7 @@ export default function GravityGrid({
       }
     }
     return { points: pts, colors: cols };
-  }, [size, divisions, depth, falloff, farBrightness, clearRadius, clearCenter, clearFade, clearHalf, wellCenter, wells]);
+  }, [size, divisions, depth, falloff, farBrightness, clearRadius, clearCenter, clearFade, clearHalf, wellCenter, wells, waves]);
 
   return (
     <Line

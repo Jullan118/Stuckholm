@@ -132,12 +132,16 @@ const CROWN_RING_RADIUS = (3.2 / Math.sqrt(3)) * 1.08 * 2.17 * SCENE_SIZE * 1.38
 // Share of the old dip's depth in the wide bowl and in the ring under the crown.
 // How heavy the crown is compared with the globe that was here before
 // (1 = as heavy; 0.5 = the whole dip half as deep). A crown is lighter.
-const CROWN_GRAVITY = 0.7;
-const WIDE_BOWL_SHARE = 0.35;
-const CROWN_RING_SHARE = 0.7;
+const CROWN_GRAVITY = 0.55;
+const WIDE_BOWL_SHARE = 0.6;
+const CROWN_RING_SHARE = 0.5;
 // Width of the ring's trough, compared with the crown's radius (smaller =
 // narrower trough and a higher bump in the middle).
-const CROWN_RING_WIDTH = 0.85;
+const CROWN_RING_WIDTH = 0.6;
+// Soft waves over the whole net (after Julia's reference picture): height,
+// and distance between crests, both in crown radii.
+const GRID_WAVE_HEIGHT = 0.35;
+const GRID_WAVE_LENGTH = 7;
 const CROWN_WELLS: Well[] = [
   { ...MAIN_WELL, depth: MAIN_WELL.depth * WIDE_BOWL_SHARE * CROWN_GRAVITY },
   {
@@ -1218,8 +1222,23 @@ export function StuckholmGlobe({
         <HideInGlitch glitchRef={containerRef}>
         <GravityGrid
           wells={backgroundOnly ? [MAIN_WELL] : CROWN_WELLS}
+          waves={
+            backgroundOnly
+              ? undefined
+              : {
+                  amplitude: CROWN_RING_RADIUS * GRID_WAVE_HEIGHT,
+                  wavelength: CROWN_RING_RADIUS * GRID_WAVE_LENGTH,
+                  // Calm right around the crown, so only its own dip shapes
+                  // the net there.
+                  calm: {
+                    center: WELL_CENTER,
+                    inner: CROWN_RING_RADIUS * 1.3,
+                    outer: CROWN_RING_RADIUS * 3.5,
+                  },
+                }
+          }
           size={303.6 * SCENE_SIZE}
-          divisions={backgroundOnly ? 88 : 120}
+          divisions={backgroundOnly ? 88 : 170}
           // Lines glow where the net sinks; measured against the deepest
           // point, so the glow stays even though the crown's dip is shallower.
           depth={
