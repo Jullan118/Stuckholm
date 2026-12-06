@@ -350,3 +350,19 @@ html.hero-light .home-ink {
 @media (prefers-reduced-motion: reduce) {
   .star-drift { animation: none; }
 }
+
+/* Shop header on phones: cropped in around the house (see HouseHeader). The
+   sides are clipped, the top is not, so the globe's ring is never cut. */
+.house-crop {
+  aspect-ratio: var(--crop-aspect);
+  overflow-x: clip;
+}
+.house-crop-inner {
+  width: var(--crop-width);
+  margin-left: var(--crop-left);
+  aspect-ratio: var(--full-aspect);
+}
+@media (min-width: 640px) {
+  .house-crop { aspect-ratio: var(--full-aspect); overflow-x: visible; }
+  .house-crop-inner { width: 100%; margin-left: 0; }
+}

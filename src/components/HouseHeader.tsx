@@ -88,6 +88,10 @@ const PORTALS: Portal[] = [
   { key: "debt", label: "Settle your debt (cart)", svg: debtSvg, x: 1040, y: 590, w: 100, h: 162, cart: true },
 ];
 
+// Phones: the part of the grid (in grid units) that shows, from just left of
+// the house to just right of it.
+const MOBILE_CROP = { x: 270, w: 1320 };
+
 // The globe floating in the sky above the house, in grid units. The box is
 // roomy so the letter ring is never cut off.
 const GLOBE_BOX = { x: 790, y: -85, size: 385 };
@@ -246,66 +250,25 @@ export function HouseHeader({ pathname }: { pathname: string }) {
   const setSort = (next: SortKey) => {
     if (routeHandle) navigate(`/collections/${routeHandle}${withSort(listSearch, next)}`, { replace: true });
   };
-  const menuPortals = PORTALS.filter((p) => !p.construction);
 
   return (
     <>
-    {/* Phones: the whole house would be too small to read, so only the
-        globe and the portals stand in a row on a ground line. */}
-    <nav className="house-header sm:hidden relative z-20 w-full select-none px-3 pt-4">
-      <div className="flex items-end gap-1 border-b-[0.75px] border-black/70 pb-px">
-        <button
-          type="button"
-          aria-label="Stuck in Stuckholm, home"
-          onClick={() => navigate("/")}
-          className="relative flex-1 aspect-square cursor-pointer"
-        >
-          <span className="absolute -left-1/4 -right-1/4 bottom-0 aspect-square">
-            <TowerGlobe />
-          </span>
-        </button>
-        {menuPortals.map((p) => {
-          const isCurrent = currentCategory?.handle === p.handle;
-          const art = (
-            <Svg
-              markup={p.svg}
-              className="house-portal-art block w-full"
-              style={{ aspectRatio: `${p.w} / ${p.h}` }}
-            />
-          );
-          if (p.cart) {
-            return (
-              <button
-                key={p.key}
-                type="button"
-                aria-label={p.label}
-                onClick={openCart}
-                className="house-checkout relative flex-1 flex flex-col items-center outline-none"
-              >
-                <span className="house-gate block w-full">{art}</span>
-                {totalQuantity > 0 && (
-                  <span className="absolute top-0 right-0 font-cormorant text-xs leading-none">{totalQuantity}</span>
-                )}
-              </button>
-            );
-          }
-          return (
-            <Link
-              key={p.key}
-              to={`/collections/${p.handle}`}
-              aria-label={p.label}
-              aria-current={isCurrent ? "page" : undefined}
-              className="relative flex-1 block outline-none"
-            >
-              {art}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
-
-    <header className="house-header hidden sm:block relative z-20 w-full select-none">
-      <div className="relative w-full" style={{ aspectRatio: `${GRID_W} / ${HEADER_H}` }}>
+    <header className="house-header relative z-20 w-full select-none">
+      {/* On phones the view is cropped in around the house (MOBILE_CROP), so
+          the house and its portals are big enough to see and tap; on wider
+          screens the whole grid shows. */}
+      <div
+        className="house-crop relative w-full"
+        style={
+          {
+            "--crop-aspect": `${MOBILE_CROP.w} / ${HEADER_H}`,
+            "--full-aspect": `${GRID_W} / ${HEADER_H}`,
+            "--crop-width": `${(GRID_W / MOBILE_CROP.w) * 100}%`,
+            "--crop-left": `${(-MOBILE_CROP.x / MOBILE_CROP.w) * 100}%`,
+          } as React.CSSProperties
+        }
+      >
+      <div className="house-crop-inner relative">
         {/* Faint stars from the home page, in the sky. */}
         <HeaderSky />
 
@@ -390,13 +353,14 @@ export function HouseHeader({ pathname }: { pathname: string }) {
           );
         })}
       </div>
+      </div>
 
       {/* The fold-out strip: in a category with sub-categories, the grid
           folds down from the floor's front edge towards you, with the
           sub-categories in its first band (and the second, when there are
           many). */}
       <div
-        className="relative w-full transition-[padding] duration-500 ease-out"
+        className="hidden sm:block relative w-full transition-[padding] duration-500 ease-out"
         style={{ paddingTop: stripOpen ? `${(STRIP_H / GRID_W) * 100}%` : 0 }}
       >
         <div
@@ -467,7 +431,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
       </div>
     </header>
 
-    {/* Phones: the sub-categories in a row under the portals. */}
+    {/* Phones: the sub-categories in a row under the house. */}
     {subs.length > 0 && (
       <nav className="sm:hidden relative z-20 w-full flex flex-wrap justify-center gap-x-5 gap-y-2 px-4 pt-3 pb-4">
         {subs.map((child) => {
