@@ -401,9 +401,9 @@ function DriftingGlobe({
   // rotationIntensity 0 stops Float's small wobble, which tilted the globe
   // around the z axis. Float still bobs the whole thing up and down.
   return (
-    // Outer group: the lean (30 degrees to the right) and 10 % larger size.
+    // Outer group: the lean (15 degrees to the right; was 30) and 10 % larger size.
     // The inner group keeps the drag and spin.
-    <group position={[6.5, 14, 3.8]} rotation={[0, 0, -Math.PI / 6]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
+    <group position={[6.5, 14, 3.8]} rotation={[0, 0, -THREE.MathUtils.degToRad(15)]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
       <group ref={groupRef} scale={1.08}>
         <Float speed={1.5} rotationIntensity={0} floatIntensity={0.4}>
           <primitive object={blob} />
