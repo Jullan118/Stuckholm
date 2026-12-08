@@ -275,9 +275,10 @@ type InteractState = {
 const HOVER_RADIUS = 0.85;
 
 // The crown keeps spinning on its own. Sideways drag changes its sideways lean
-// (around z), from 15 degrees left to 15 degrees right; it starts at 15 degrees
+// (around z), from 30 degrees left to 30 degrees right; it starts at 15 degrees
 // right. The forward/back tilt (x) never changes.
-const LEAN_LIMIT = THREE.MathUtils.degToRad(15);
+const LEAN_START = THREE.MathUtils.degToRad(15);
+const LEAN_LIMIT = THREE.MathUtils.degToRad(30);
 // Resting tilt, on top of the sideways lean.
 const GLOBE_BASE_PITCH = -THREE.MathUtils.degToRad(5); // the crown leans 5 degrees back (negative = back, as Julia sees it)
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
@@ -301,7 +302,7 @@ function DriftingGlobe({
   const ringRef = React.useRef<THREE.Group>(null);
   const progressRef = React.useRef(0);
   const yawRef = React.useRef(0);
-  const leanRef = React.useRef(LEAN_LIMIT); // positive = leans right
+  const leanRef = React.useRef(LEAN_START); // positive = leans right
   const leanGroupRef = React.useRef<THREE.Group>(null);
   const gltf = useGLTF(BLOB_MODEL_URL);
   const crownGltf = useGLTF(CROWN_MODEL_URL);
@@ -403,7 +404,7 @@ function DriftingGlobe({
   return (
     // Outer group: the lean (15 degrees to the right; was 30) and 10 % larger size.
     // The inner group keeps the drag and spin.
-    <group ref={leanGroupRef} position={[6.5, 14, 3.8]} rotation={[0, 0, -LEAN_LIMIT]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
+    <group ref={leanGroupRef} position={[6.5, 14, 3.8]} rotation={[0, 0, -LEAN_START]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
       <group ref={groupRef} scale={1.08}>
         <Float speed={1.5} rotationIntensity={0} floatIntensity={0.4}>
           <primitive object={blob} />
