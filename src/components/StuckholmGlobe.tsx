@@ -681,8 +681,8 @@ function FitCamera() {
 const SKY_DISTANCE = 1500;
 const SKY_FAR = 5000; // camera far plane, so the sky isn't clipped
 // Without the grid the stars fill the whole view, so there are about twice as many.
-const SKY_STAR_COUNT = SHOW_GRID ? 480 : 960;
-const SKY_SPARKLE_COUNT = SHOW_GRID ? 80 : 160;
+const SKY_STAR_COUNT = SHOW_GRID ? 480 : 768; // 20 % fewer (Julia, 8 Dec)
+const SKY_SPARKLE_COUNT = SHOW_GRID ? 80 : 128;
 // Height range of the sky stars (radians above the scene centre), spread
 // evenly from just above the grid's horizon to the top of the view.
 const SKY_EL_MIN = SHOW_GRID ? 0.0 : -0.56;
@@ -718,7 +718,7 @@ function SkyField({ progress }: { progress: number }) {
     () =>
       Array.from({ length: SKY_SPARKLE_COUNT }, (_, i) => ({
         pos: skyPoint((Math.random() * 2 - 1) * 1.3, SKY_EL_MIN + Math.random() * (SKY_EL_MAX - SKY_EL_MIN)),
-        size: i < (SHOW_GRID ? 50 : 100) ? 10 + Math.random() * 8 : 6 + Math.random() * 5,
+        size: i < (SHOW_GRID ? 50 : 80) ? 10 + Math.random() * 8 : 6 + Math.random() * 5,
       })),
     []
   );
