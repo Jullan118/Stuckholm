@@ -29,9 +29,9 @@ const CROWN_OPACITY = 0.9;
 // holographic glass, "matte" = the earlier matt grey.
 const CROWN_MATERIAL: "metal" | "holo" | "matte" = "matte";
 // The see-through grey (as the globe on aquam3ss.com/no1): colour and how
-// opaque (0.55 = 45 % see-through).
+// opaque (0.65 = 35 % see-through).
 const MATTE_COLOR = "#a9adb3";
-const MATTE_OPACITY = 0.55;
+const MATTE_OPACITY = 0.65;
 // Polished silver: colour, how rough (0 = mirror, 1 = matt) and how strong
 // the reflections of the studio lights are.
 const SILVER_COLOR = "#d6d9de";
@@ -50,7 +50,12 @@ const CROWN_TEXT_LIFT = 0;
 // Light and air, after Julia's reference picture:
 // Faint white fill in the orbiting letters (0 = outlines only).
 const LETTER_FILL = 0; // 0 = outlines only, as on the globe
-const LETTER_COLOR = "#e6e6e6"; // just under the glow threshold: no halo
+const LETTER_COLOR = "#e6e6e6";
+// Letters behind the crown are dimmed to this (0.2 = 20 % as bright), so you
+// can tell back from front. LETTER_DIM_RANGE: depth over which it changes
+// (world units; the crown is ~65 across).
+const LETTER_BEHIND = 0.2;
+const LETTER_DIM_RANGE = 60; // just under the glow threshold: no halo
 // Soft glow (bloom) round bright things: the crown's light lines, the letters,
 // the grid where it gathers at the crown's foot. Only things brighter than
 // BLOOM_THRESHOLD glow; keep intensity low so it doesn't turn neon.
@@ -425,7 +430,10 @@ export function createCrownWithLetters(
       mat.transmission = 0;
       mat.specularIntensity = 0.3;
     }
-    mesh.renderOrder = 2; // after S:t Erik's head in the glitch
+    // Drawn after S:t Erik's head (glitch) and after the letters (1), so the
+    // see-through crown covers the text behind it, dimming it, while text in
+    // front (which writes depth) stays on top.
+    mesh.renderOrder = 3;
     mat.transparent = true;
     mat.opacity = metal ? SILVER_OPACITY : CROWN_OPACITY;
     // Always transparent, so the crown can fade out on scroll (at opacity 1
@@ -455,7 +463,7 @@ export function createCrownWithLetters(
   letters.position.y += crownBottom - lettersBottom + crownHeight * CROWN_TEXT_LIFT;
 
   letters.traverse((child) => {
-    child.renderOrder = 2;
+    child.renderOrder = 1; // before the crown (3), see above
     // The letters get a faint white fill (they were outlines only), so they
     // read as frosted light like in Julia's reference; their edge lines
     // glow through the bloom.
@@ -471,6 +479,9 @@ export function createCrownWithLetters(
     }
     const line = child as THREE.LineSegments;
     if (line.isLineSegments) {
+      // Own material per letter, so each can be dimmed on its own when it
+      // passes behind the crown.
+      line.material = (line.material as THREE.LineBasicMaterial).clone();
       const m = line.material as THREE.LineBasicMaterial;
       m.fog = false;
       // Just under the glow threshold, so the letters are plain thin white
@@ -714,6 +725,8 @@ function DriftingGlobe({
       pmrem.dispose();
     };
   }, [gl, blob]);
+  const crownCentre = React.useMemo(() => new THREE.Vector3(), []);
+  const letterPos = React.useMemo(() => new THREE.Vector3(), []);
   const hoverRef = React.useRef<THREE.Group>(null);
   const wearRef = React.useRef<THREE.Group>(null);
   // Middle of crown + S:t Erik together (top of crown to his chin), in
@@ -789,13 +802,26 @@ function DriftingGlobe({
       wear.rotation.x = glitch ? -CROWN_WEAR_TILT : 0;
       wear.position.y = crownBottom * 1.08 + (glitch ? crownHeight * 1.08 * CROWN_WEAR_LIFT : 0);
     }
-    // The orbiting text fades out with the crown.
+    // The orbiting text fades out with the crown, and each letter dims while
+    // it is behind the crown (further from the camera than the crown's
+    // centre), so it reads clearly as behind.
+    const camPos = state.camera.position;
+    blob.getWorldPosition(crownCentre);
+    const centreDist = camPos.distanceTo(crownCentre);
     letters.traverse((child) => {
       const m = (child as THREE.Mesh).material as THREE.Material & { opacity: number; userData: any } | undefined;
       if (!m) return;
       if (m.userData.baseOpacity === undefined) m.userData.baseOpacity = m.opacity;
       m.transparent = true;
-      m.opacity = m.userData.baseOpacity * fade;
+      let depthDim = 1;
+      if ((child as THREE.LineSegments).isLineSegments) {
+        const geo = (child as THREE.LineSegments).geometry;
+        if (!geo.boundingSphere) geo.computeBoundingSphere();
+        letterPos.copy(geo.boundingSphere!.center).applyMatrix4(child.matrixWorld);
+        const behind = (camPos.distanceTo(letterPos) - centreDist) / LETTER_DIM_RANGE;
+        depthDim = 1 - (1 - LETTER_BEHIND) * THREE.MathUtils.smoothstep(behind, -0.15, 0.35);
+      }
+      m.opacity = m.userData.baseOpacity * fade * depthDim;
     });
     bodyMaterials.forEach((mat) => {
       const shader = mat as unknown as THREE.ShaderMaterial;
