@@ -274,12 +274,12 @@ type InteractState = {
 // bounding circle; a bit less, since the blob is not perfectly round).
 const HOVER_RADIUS = 0.85;
 
-// Sideways drag spins the crown around its own vertical axis (no limit).
-// Vertical drag tilts it forward/back (around x), at most 15 degrees either
-// way from the resting tilt. The 15-degree sideways lean (z) never changes.
-const PITCH_LIMIT = THREE.MathUtils.degToRad(15);
+// The crown keeps spinning on its own. Sideways drag changes its sideways lean
+// (around z), from 15 degrees left to 15 degrees right; it starts at 15 degrees
+// right. The forward/back tilt (x) never changes.
+const LEAN_LIMIT = THREE.MathUtils.degToRad(15);
 // Resting tilt, on top of the sideways lean.
-const GLOBE_BASE_PITCH = 0; // radians; 0 = the crown sits level (no forward/back tilt), only the sideways lean
+const GLOBE_BASE_PITCH = -THREE.MathUtils.degToRad(5); // the crown leans 5 degrees back (negative = back, as Julia sees it)
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
 // The globe and its letter ring share one drag group, so the ring turns with
@@ -301,7 +301,8 @@ function DriftingGlobe({
   const ringRef = React.useRef<THREE.Group>(null);
   const progressRef = React.useRef(0);
   const yawRef = React.useRef(0);
-  const pitchRef = React.useRef(0);
+  const leanRef = React.useRef(LEAN_LIMIT); // positive = leans right
+  const leanGroupRef = React.useRef<THREE.Group>(null);
   const gltf = useGLTF(BLOB_MODEL_URL);
   const crownGltf = useGLTF(CROWN_MODEL_URL);
   const { blob, letters } = React.useMemo(
@@ -352,24 +353,23 @@ function DriftingGlobe({
 
     const drag = dragRef.current;
     if (drag.dragging) {
-      yawRef.current += drag.deltaX * DRAG_SPEED;
-      pitchRef.current = THREE.MathUtils.clamp(
-        pitchRef.current + drag.deltaY * DRAG_SPEED,
-        -PITCH_LIMIT,
-        PITCH_LIMIT
+      leanRef.current = THREE.MathUtils.clamp(
+        leanRef.current + drag.deltaX * DRAG_SPEED,
+        -LEAN_LIMIT,
+        LEAN_LIMIT
       );
       drag.deltaX = 0;
       drag.deltaY = 0;
-    } else {
-      // Idle spin around the globe's own (possibly tilted) vertical axis.
-      const spinSpeed = 0.07 + progressRef.current * 0.18;
-      yawRef.current -= delta * spinSpeed;
     }
+    if (leanGroupRef.current) leanGroupRef.current.rotation.z = -leanRef.current;
+    // Spin around the crown's own (leaning) vertical axis, also while dragging.
+    const spinSpeed = 0.07 + progressRef.current * 0.18;
+    yawRef.current -= delta * spinSpeed;
     // The letter ring has no spin of its own: it turns with the globe, in the
     // same direction (medsols, seen from above) and at the same speed.
     // Spin around the globe's own axis (its Y, which runs bottom to cross). Order XYZ
     // keeps that axis tilted but fixed while it turns, so the globe never wobbles.
-    group.rotation.set(GLOBE_BASE_PITCH + pitchRef.current, yawRef.current, 0, "XYZ");
+    group.rotation.set(GLOBE_BASE_PITCH, yawRef.current, 0, "XYZ");
 
     // The letter ring has no spin of its own: it turns with the globe, in the
     // same direction and speed, and follows drag too.
@@ -403,7 +403,7 @@ function DriftingGlobe({
   return (
     // Outer group: the lean (15 degrees to the right; was 30) and 10 % larger size.
     // The inner group keeps the drag and spin.
-    <group position={[6.5, 14, 3.8]} rotation={[0, 0, -THREE.MathUtils.degToRad(15)]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
+    <group ref={leanGroupRef} position={[6.5, 14, 3.8]} rotation={[0, 0, -LEAN_LIMIT]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
       <group ref={groupRef} scale={1.08}>
         <Float speed={1.5} rotationIntensity={0} floatIntensity={0.4}>
           <primitive object={blob} />
