@@ -40,7 +40,7 @@ const SILVER_REFLECTION = 1.0;
 // How opaque the silver crown is (0.92 = 8 % see-through).
 const SILVER_OPACITY = 0.92;
 // Sideways lean (radians). 0 = upright; the globe leaned -Math.PI / 6 (30 degrees).
-const CROWN_LEAN = 0;
+const CROWN_LEAN = -THREE.MathUtils.degToRad(15); // 15 degrees to the right
 // Lifts the crown (with its letter ring) above the grid, in world units
 // (2.75 = about 20 px on a 1400 x 850 window; 5.5 = 40 px).
 const CROWN_LIFT = 5.5;
@@ -674,7 +674,7 @@ const HOVER_RADIUS = 0.85;
 const PITCH_LIMIT = 0.9; // radians, about 50 degrees
 // Resting tilt: the globe's top leans towards the viewer (about 23 degrees),
 // on top of the sideways lean.
-const GLOBE_BASE_PITCH = 0; // radians; positive = top leans forward. 0: the crown stands straight (was 0.4 for the globe)
+const GLOBE_BASE_PITCH = -THREE.MathUtils.degToRad(5); // radians; positive = top leans forward. -5 degrees: the crown leans 5 degrees back
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
 // The globe and its letter ring share one drag group, so the ring turns with
