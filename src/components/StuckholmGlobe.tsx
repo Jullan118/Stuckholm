@@ -279,7 +279,7 @@ const HOVER_RADIUS = 0.85;
 const PITCH_LIMIT = 0.9; // radians, about 50 degrees
 // Resting tilt: the globe's top leans towards the viewer (about 23 degrees),
 // on top of the sideways lean.
-const GLOBE_BASE_PITCH = -0.35; // radians; negative = the spin axis (up through the crown) leans back, away from the viewer (about 20 degrees)
+const GLOBE_BASE_PITCH = 0.06; // radians; positive = the spin axis (up through the crown) leans slightly forward, toward the viewer (about 3.5 degrees)
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
 // The globe and its letter ring share one drag group, so the ring turns with
