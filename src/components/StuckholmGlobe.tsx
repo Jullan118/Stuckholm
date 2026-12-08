@@ -250,7 +250,7 @@ const BACKDROP_WELLS: Well[] = [MAIN_WELL];
 const CAM_X = 0;
 // Camera height. Raised (was 26.4) so you look down into the crown's hollow,
 // as in Julia's drawing; set back to 26.4 for the earlier, lower view.
-const CAM_Y = 48;
+const CAM_Y = 14;
 const CAM_Z = 189; // 10 % further back than before (172 -> 189)
 const CAM_TARGET: [number, number, number] = [0, -0.6, 0];
 // Light grey for the globe body.
