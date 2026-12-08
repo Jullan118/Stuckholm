@@ -22,11 +22,12 @@ export const CROWN_MODEL_URL: string =
 const CROWN_SIZE = 1.38;
 // How opaque the crown is at the top of the page (0.9 = 10 % transparent).
 const CROWN_OPACITY = 0.9;
-// Crown material: "holo" = holographic glass artefact (see holoMaterial.ts),
+// Crown material on the home page (the small crown in the shop header stays
+// silver): "holo" = holographic glass artefact (see holoMaterial.ts),
 // "matte" = the earlier matt grey. Switch back by changing this one word.
 // "metal" = hard, polished silver (after Julia's reference), "holo" = the
 // holographic glass, "matte" = the earlier matt grey.
-const CROWN_MATERIAL: "metal" | "holo" | "matte" = "metal";
+const CROWN_MATERIAL: "metal" | "holo" | "matte" = "matte";
 // Polished silver: colour, how rough (0 = mirror, 1 = matt) and how strong
 // the reflections of the studio lights are.
 const SILVER_COLOR = "#d6d9de";
@@ -370,7 +371,11 @@ export function createBlobFromModel(scene: THREE.Object3D, fillColor: string = G
 // Home page: the crown in the globe's place, with the globe's letter ring.
 // The crown is centred where the globe was and scaled so it is as wide as
 // the globe, so the ring keeps the same distance around it.
-export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: THREE.Object3D) {
+export function createCrownWithLetters(
+  globeScene: THREE.Object3D,
+  crownScene: THREE.Object3D,
+  material: "metal" | "holo" | "matte" = CROWN_MATERIAL
+) {
   const { blob: globe, letters } = createBlobFromModel(globeScene);
 
   // The cross of hand-drawn capitals ("Handskiss versal") sat on top of the
@@ -400,7 +405,7 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh) return;
     const mat = (mesh.material as THREE.MeshPhysicalMaterial).clone();
-    const metal = CROWN_MATERIAL === "metal";
+    const metal = material === "metal";
     mat.color = new THREE.Color(metal ? SILVER_COLOR : CROWN_METAL_COLOR);
     mat.roughness = metal ? SILVER_ROUGHNESS : CROWN_ROUGHNESS;
     mat.metalness = metal ? 1 : CROWN_METALNESS;
@@ -412,7 +417,7 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     }
     mesh.renderOrder = 2; // after S:t Erik's head in the glitch
     mat.transparent = true;
-    mat.opacity = CROWN_MATERIAL === "metal" ? SILVER_OPACITY : CROWN_OPACITY;
+    mat.opacity = metal ? SILVER_OPACITY : CROWN_OPACITY;
     // Always transparent, so the crown can fade out on scroll (at opacity 1
     // it still looks solid).
     mat.transparent = true;
@@ -449,7 +454,7 @@ export function createCrownWithLetters(globeScene: THREE.Object3D, crownScene: T
     if (line.isLineSegments) (line.material as THREE.LineBasicMaterial).fog = false;
   });
 
-  if (CROWN_MATERIAL === "holo") {
+  if (material === "holo") {
     const holoMaterials = applyHoloMaterial(crown);
     // Each frame the holo materials need the crown's own units (see below).
     crown.userData.holoMaterials = holoMaterials;
@@ -1712,7 +1717,7 @@ function TowerGlobeModel() {
   const crownGltf = useGLTF(CROWN_MODEL_URL);
   const { gl } = useThree();
   const { blob, letters } = React.useMemo(() => {
-    const parts = createCrownWithLetters(gltf.scene, crownGltf.scene);
+    const parts = createCrownWithLetters(gltf.scene, crownGltf.scene, "metal");
     // The letters are white for the dark sky on the home page; on the white
     // shop pages they get the ink colour and no fill.
     parts.letters.traverse((child) => {
