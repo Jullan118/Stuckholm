@@ -53,7 +53,7 @@ const LETTER_FILL = 0.1;
 // Soft glow (bloom) round bright things: the crown's light lines, the letters,
 // the grid where it gathers at the crown's foot. Only things brighter than
 // BLOOM_THRESHOLD glow; keep intensity low so it doesn't turn neon.
-const BLOOM_INTENSITY = 0.45;
+const BLOOM_INTENSITY = 0.25;
 const BLOOM_THRESHOLD = 0.9;
 const BLOOM_RADIUS = 0.35;
 // Mist further away on the grid: lines fade into a dark grey haze between
@@ -70,7 +70,7 @@ const UFO_BOB = 0; // was 0.35; 0 = no up-and-down, only spin // how far up and 
 const UFO_BOB_SPEED = 0.9; // radians per second (one bob in about 7 s)
 const UFO_ROCK = 0; // was 0.05; 0 = no rocking // how far it rocks (radians, ~3 degrees)
 const UFO_ROCK_SPEED = 0.6;
-const UFO_BEAM = true; // false = no light beam
+const UFO_BEAM = false; // false = no light beam
 const UFO_BEAM_OPACITY = 0.22; // brightest part of the beam, right under the crown
 const UFO_BEAM_LENGTH = 0.9; // in crown heights
 
@@ -119,9 +119,14 @@ const CROWN_METALNESS = 0.2;
 const CROWN_METAL_COLOR = "#e4e7ea"; // same grey as before (GLOBE_GREY)
 const CROWN_REFLECTION = 0; // 0 = matt, as before; see the metal variants (A, B, C)
 // Home page light. Lower ambient = deeper shadows in the engravings.
-const CROWN_AMBIENT = 0.45;
-const CROWN_KEY_LIGHT = 2.6;
-const CROWN_FILL_LIGHT = 0.7;
+// Soft, diffuse grey light, as on the aquam3ss.com/no1 globe page: a quiet
+// ambient light for volume, soft sky/ground light, and two weak directional
+// lights, so the shape shows with gentle highlights and soft shadows and low
+// contrast; no hard light sources.
+const CROWN_AMBIENT = 0.55;
+const CROWN_KEY_LIGHT = 0.9;
+const CROWN_FILL_LIGHT = 0.35;
+const CROWN_SKY_LIGHT = 0.6; // soft light from above (grey) and below (dark)
 const BLOB_RADIUS = 3.2; // 20 % mindre än 4.0
 // Scales the letter ring around the globe. 1 = as placed in blobben.glb.
 const LETTER_SCALE = 1;
@@ -921,8 +926,8 @@ function studioScene() {
 // A soft haze of light round the crown (after Julia's drawing): a glow
 // behind and around the crown, and a pool of light on the ground at its foot.
 // Added on top (additive) and faint, so it reads as lit mist, not neon.
-const CROWN_HAZE = 0.06; // glow round the crown (0 = none)
-const GROUND_LIGHT = 0.1; // light pool on the ground at the foot (0 = none)
+const CROWN_HAZE = 0; // glow round the crown (0 = none; off: near-black backdrop)
+const GROUND_LIGHT = 0; // light pool on the ground at the foot (0 = none)
 
 function radialGlowTexture() {
   const size = 256;
@@ -1487,16 +1492,14 @@ export function StuckholmGlobe({
         camera={{ position: [CAM_X, CAM_Y, CAM_Z], fov: 45, far: SKY_FAR }}
         gl={{ toneMapping: THREE.NoToneMapping }}
       >
-        {/* Less even light than before, so the crown's engravings cast
-            shadows and show: weaker all-round light, a strong key light from
-            the upper left front, and a soft fill from the right. */}
         <ambientLight intensity={CROWN_AMBIENT} />
-        <directionalLight position={[-8, 7, 6]} intensity={CROWN_KEY_LIGHT} />
-        <directionalLight position={[9, 2, 4]} intensity={CROWN_FILL_LIGHT} />
+        <hemisphereLight args={["#c8ccd2", "#16171a", CROWN_SKY_LIGHT]} />
+        <directionalLight position={[-6, 9, 7]} intensity={CROWN_KEY_LIGHT} />
+        <directionalLight position={[8, 3, 5]} intensity={CROWN_FILL_LIGHT} />
         <SceneBackground progress={scrollProgress} />
         {!backgroundOnly && <fog attach="fog" args={[MIST_COLOR, MIST_NEAR, MIST_FAR]} />}
         {!backgroundOnly && HORIZON_HAZE > 0 && <HorizonHaze progress={scrollProgress} />}
-        {!backgroundOnly && <CrownHaze progress={scrollProgress} />}
+        {!backgroundOnly && (CROWN_HAZE > 0 || GROUND_LIGHT > 0) && <CrownHaze progress={scrollProgress} />}
         <SkyField progress={scrollProgress} />
         {!backgroundOnly && (
           <SkyField progress={scrollProgress} elMin={GLITCH_SKY_EL_MIN} elMax={SKY_EL_MIN} onlyInGlitch={containerRef} />
