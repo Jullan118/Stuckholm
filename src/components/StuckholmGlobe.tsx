@@ -274,11 +274,11 @@ type InteractState = {
 // bounding circle; a bit less, since the blob is not perfectly round).
 const HOVER_RADIUS = 0.85;
 
-// Sideways drag spins the globe around its vertical axis (no limit). Vertical
-// drag tilts it, but never past this angle, so it can't end up upside down.
-const PITCH_LIMIT = 0.9; // radians, about 50 degrees
-// Resting tilt: the globe's top leans towards the viewer (about 23 degrees),
-// on top of the sideways lean.
+// Sideways drag spins the crown around its own vertical axis (no limit).
+// Vertical drag tilts it forward/back (around x), at most 15 degrees either
+// way from the resting tilt. The 15-degree sideways lean (z) never changes.
+const PITCH_LIMIT = THREE.MathUtils.degToRad(15);
+// Resting tilt, on top of the sideways lean.
 const GLOBE_BASE_PITCH = 0.06; // radians; positive = the spin axis (up through the crown) leans slightly forward, toward the viewer (about 3.5 degrees)
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
