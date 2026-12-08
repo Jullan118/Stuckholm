@@ -304,17 +304,17 @@ html.hero-light .home-ink {
 }
 .products-on-grid {
   display: grid;
-  padding-left: 3.49%;
-  padding-right: 2.9%;
+  padding-left: 1.083%;
+  padding-right: 1.138%;
   /* Column widths follow the column lines in Julia's grid drawing (the
-     header), so the lines run straight on from the floor: 3.49, 49.6 and
-     97.1% (phones); 3.49, 25.89, 49.6, 73.43 and 97.1% (wider). */
-  grid-template-columns: 46.11fr 47.5fr;
+     header, 8 Dec), so the lines run straight on from the floor: 1.08, 50.18
+     and 98.86% (phones); 1.08, 26.36, 50.18, 74.16 and 98.86% (wider). */
+  grid-template-columns: 49.097fr 48.683fr;
   row-gap: 0;
 }
 @media (min-width: 768px) {
   .products-on-grid {
-    grid-template-columns: 22.4fr 23.71fr 23.82fr 23.67fr;
+    grid-template-columns: 25.274fr 23.823fr 23.977fr 24.706fr;
     row-gap: 0;
   }
 }
@@ -322,14 +322,14 @@ html.hero-light .home-ink {
 /* The columns differ a little in width, so a picture box as wide as its
    cell would make the same picture bigger in the wider columns. Every
    picture box is as wide as the narrowest column instead, centred in its
-   cell, so all pictures come out the same size. */
+   cell. */
 .products-on-grid .grid-pic { margin-left: auto; margin-right: auto; width: 100%; }
-.products-on-grid > :nth-child(2n+2) .grid-pic { width: 97.07%; } /* 46.11 / 47.5 */
+.products-on-grid > :nth-child(2n+1) .grid-pic { width: 99.16%; } /* 48.683 / 49.097 */
 @media (min-width: 768px) {
   .products-on-grid > :nth-child(n) .grid-pic { width: 100%; }
-  .products-on-grid > :nth-child(4n+2) .grid-pic { width: 94.48%; } /* 22.4 / 23.71 */
-  .products-on-grid > :nth-child(4n+3) .grid-pic { width: 94.04%; } /* 22.4 / 23.82 */
-  .products-on-grid > :nth-child(4n+4) .grid-pic { width: 94.64%; } /* 22.4 / 23.67 */
+  .products-on-grid > :nth-child(4n+1) .grid-pic { width: 94.26%; } /* 23.823 / 25.274 */
+  .products-on-grid > :nth-child(4n+3) .grid-pic { width: 99.36%; } /* 23.823 / 23.977 */
+  .products-on-grid > :nth-child(4n+4) .grid-pic { width: 96.43%; } /* 23.823 / 24.706 */
 }
 
 /* Faint stars that drift a little and twinkle (DriftingStars). */

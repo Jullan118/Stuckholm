@@ -13,11 +13,11 @@ import { isSoldOut } from "@/lib/commerce";
 // these points (percent of the width), so four columns fit exactly between
 // them (two on phones, using every fourth line).
 // Exactly the strip's long dividers in the header grid (x in grid units,
-// out of the grid's width 1890.86), as % of the width.
-const GRID_W = 1890.86;
+// out of the grid's width 1880.34), as % of the width.
+const GRID_W = 1880.34;
 const pct = (x: number) => (x / GRID_W) * 100;
-const LINES_WIDE = [66, 489.63, 937.93, 1388.43, 1836].map(pct);
-const LINES_NARROW = [66, 937.93, 1836].map(pct);
+const LINES_WIDE = [20.36, 495.6, 943.55, 1394.4, 1858.95].map(pct);
+const LINES_NARROW = [20.36, 943.55, 1858.95].map(pct);
 
 export function ProductGrid({ products }: { products: ShopProduct[] }) {
   // Products open as a panel over this list (see ProductPanel).

@@ -34,32 +34,32 @@ import { TowerGlobe } from "@/components/StuckholmGlobe";
 
 // The grid drawing: its width, the horizon, and the floor's front edge
 // (FLOOR_Y), where the fold-out strip starts.
-const GRID_W = 1890.86;
-const HORIZON_Y = 392;
-const FLOOR_Y = 777;
+const GRID_W = 1880.34;
+const HORIZON_Y = 194;
+const FLOOR_Y = 598;
 // The fold-out strip: three lines across (777, 833 and 895, two rows) and
 // the floor's lines folding straight down at its front edge, making cells.
 // The dividers are where the floor's lines meet the front edge; three of
 // them (STRIP_LONG) are the product list's column lines and run on down
 // between the products. One sub-category in each cell, filling the first
 // row and then the second.
-const STRIP_ROWS = [777, 833, 895];
+const STRIP_ROWS = [598, 654, 716];
 const STRIP_H = STRIP_ROWS[STRIP_ROWS.length - 1] - FLOOR_Y;
-const STRIP_LONG = [489.63, 937.93, 1388.43];
-const STRIP_CELLS = [66, 277.8, 489.63, 713.78, 937.93, 1163.18, 1388.43, 1612.2, 1836];
+const STRIP_LONG = [495.6, 943.55, 1394.4];
+const STRIP_CELLS = [20.36, 252.1, 495.6, 710.1, 943.55, 1166.9, 1394.4, 1626.1, 1858.95];
 // The house drawing, and where it stands: its ground line (HOUSE_GROUND,
 // house units) on the floor's second row from the front (GROUND_ROW), its tower's left edge at about a
 // quarter of the width.
 const HOUSE_W = 1284.75;
-const HOUSE_S = 0.9826;
+const HOUSE_S = 0.9771;
 const HOUSE_GROUND = 739;
-const HOUSE_X = 296.6;
+const HOUSE_X = 294.95;
 // The floor row the house stands on (the second row from the front).
-const GROUND_ROW = 717;
+const GROUND_ROW = 535.4;
 const HOUSE_Y = GROUND_ROW - HOUSE_GROUND * HOUSE_S;
 // The header shows the grid from just above the tower's crown down to the
 // floor's front edge.
-const CROP_TOP = -20;
+const CROP_TOP = -198;
 const HEADER_H = FLOOR_Y - CROP_TOP;
 
 // House units to grid units.
@@ -90,11 +90,11 @@ const PORTALS: Portal[] = [
 
 // Phones: the part of the grid (in grid units) that shows, from just left of
 // the house to just right of it.
-const MOBILE_CROP = { x: 270, w: 1320 };
+const MOBILE_CROP = { x: 268.5, w: 1312.7 };
 
 // The globe floating in the sky above the house, in grid units. The box is
 // roomy so the letter ring is never cut off.
-const GLOBE_BOX = { x: 790, y: -85, size: 385 };
+const GLOBE_BOX = { x: 785.6, y: -262.2, size: 383 };
 
 // The stars from the home page (dots and eight-point sparkles), faint, in the
 // sky above the horizon. A seeded scatter, so they are the same on every visit.

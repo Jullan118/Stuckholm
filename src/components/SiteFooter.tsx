@@ -140,7 +140,7 @@ export function SiteFooter() {
     // Side margins = the grid's outermost lines. Links over the date at the
     // left, links (right-aligned) over the year at the right; the same on
     // phones, where date, time and year share one row.
-    <footer className="relative z-10 w-full mt-32 sm:mt-48 pl-[3.4905%] pr-[2.901%] pb-6 sm:pb-8 flex flex-row justify-between items-end gap-x-4 text-black">
+    <footer className="relative z-10 w-full mt-32 sm:mt-48 pl-[1.0828%] pr-[1.1378%] pb-6 sm:pb-8 flex flex-row justify-between items-end gap-x-4 text-black">
       {/* Left: Shipping, Returns, Insta over the date. Right: Terms,
           Privacy, Contact over the year. The links' size is set by
           useFitLinksToDate (from the height of the clock's digits). */}
