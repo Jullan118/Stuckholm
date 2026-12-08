@@ -195,6 +195,14 @@ const USE_FUNNEL = false;
 // Flat grid on the home page (no waves, no bowl): one level plane at the
 // crown's foot. false = the bowl and waves.
 const FLAT_GRID = true;
+// Ways to bring out the crown's detail (combine as wanted):
+// CROWN_EDGES: thin light lines on its sharp edges and ornaments (0 = off,
+//   else line opacity); CROWN_CAVITY: darkens creases and engravings
+//   (0 = off); CROWN_SOLID: opacity of the grey (overrides MATTE_OPACITY).
+const CROWN_EDGES = Number(new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("edges") ?? 0);
+const CROWN_CAVITY = Number(new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("cavity") ?? 0);
+const CROWN_EDGE_ANGLE = Number(new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("angle") ?? 35);
+const CROWN_SOLID = Number(new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("solid") ?? 0);
 
 // Bowl centre, in the grid's own x/z (under the crown).
 const BOWL_CENTER: [number, number] = [CROWN_X, 3.8 + 1.9 * SCENE_SIZE];
@@ -467,9 +475,28 @@ export function createCrownWithLetters(
       // show the crown's far side and the grid behind it, both sides drawn,
       // so it reads as a light, glassy model rather than clay.
       mat.color = new THREE.Color(MATTE_COLOR);
-      mat.opacity = MATTE_OPACITY;
+      mat.opacity = CROWN_SOLID || MATTE_OPACITY;
       mat.side = THREE.DoubleSide;
       mat.depthWrite = false;
+    }
+    if (CROWN_CAVITY > 0) {
+      // Darken where the surface bends sharply (creases, engravings).
+      mat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <dithering_fragment>",
+          `#include <dithering_fragment>
+          float cav = length(fwidth(normal)) * ${(CROWN_CAVITY * 3).toFixed(2)};
+          gl_FragColor.rgb *= 1.0 - clamp(cav, 0.0, 0.7);`
+        );
+      };
+    }
+    if (CROWN_EDGES > 0) {
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(mesh.geometry, CROWN_EDGE_ANGLE),
+        new THREE.LineBasicMaterial({ color: "#f2f2f2", transparent: true, opacity: CROWN_EDGES, depthWrite: false })
+      );
+      edges.renderOrder = 4;
+      mesh.add(edges);
     }
     mesh.material = mat;
   });
