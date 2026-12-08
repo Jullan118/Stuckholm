@@ -18,6 +18,7 @@ const CROWN_SIZE = 1.15;
 // Crown look: the globe's grey and see-through, plus darkened creases so the
 // engravings show (option C).
 const CROWN_CAVITY = 0; // off: the darkened creases looked blotchy
+const SHOW_GRID = false;
 const CROWN_GREY = "#9fa3a9";
 const BLOB_RADIUS = 3.2; // 20 % mindre än 4.0
 // Scales the letter ring around the globe. 1 = as placed in blobben.glb.
@@ -895,8 +896,9 @@ export function StuckholmGlobe({
             </React.Suspense>
           </ModelErrorBoundary>
         )}
-        {/* Linjenätet under globen. Tonas bort när bakgrunden blir vit. */}
-        <GravityGrid
+        {/* Linjenätet under globen. Tonas bort när bakgrunden blir vit.
+            Off for now (Julia, 8 Dec); set SHOW_GRID to true to bring it back. */}
+        {SHOW_GRID && <GravityGrid
           wells={[MAIN_WELL]}
           size={303.6 * SCENE_SIZE}
           divisions={88}
@@ -909,7 +911,7 @@ export function StuckholmGlobe({
           wellCenter={WELL_CENTER}
           clearFade={0}
           opacity={0.45 * (1 - scrollProgress)}
-        />
+        />}
       </Canvas>
     </div>
   );
