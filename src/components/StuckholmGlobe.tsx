@@ -192,8 +192,20 @@ const BOWL_FLAT_RADIUS = CROWN_FOOT_RADIUS * 1.6;
 const BOWL_OUTER_RADIUS = CROWN_FOOT_RADIUS * 4.2;
 // false = the wide smooth bowl above; true = the earlier funnel/hollow.
 const USE_FUNNEL = false;
+// Flat grid on the home page (no waves, no bowl): one level plane at the
+// crown's foot. false = the bowl and waves.
+const FLAT_GRID = true;
+
 // Bowl centre, in the grid's own x/z (under the crown).
 const BOWL_CENTER: [number, number] = [CROWN_X, 3.8 + 1.9 * SCENE_SIZE];
+const FLAT_WELLS: Well[] = [
+  {
+    center: BOWL_CENTER,
+    depth: -(CROWN_FOOT_Y - 0.5 - 1.27 * SCENE_SIZE),
+    falloff: 0,
+    bowl: { flat: 1e6, outer: 1e6 + 1 },
+  },
+];
 const CROWN_WELLS: Well[] = [
   {
     center: BOWL_CENTER,
@@ -1568,12 +1580,12 @@ export function StuckholmGlobe({
             och försvinner helt under glitchen. */}
         <HideInGlitch glitchRef={containerRef}>
         <GravityGrid
-          wells={backgroundOnly ? BACKDROP_WELLS : CROWN_WELLS}
+          wells={backgroundOnly ? BACKDROP_WELLS : FLAT_GRID ? FLAT_WELLS : CROWN_WELLS}
           // The funnel (lines pulled in to the crown's foot) looked tangled
           // from the low camera; a wide, smooth bowl reads cleanly instead.
           funnel={backgroundOnly || !USE_FUNNEL ? undefined : CROWN_FUNNEL}
           fog={!backgroundOnly}
-          waves={backgroundOnly ? undefined : HOME_WAVES}
+          waves={backgroundOnly || FLAT_GRID ? undefined : HOME_WAVES}
           size={303.6 * SCENE_SIZE}
           divisions={backgroundOnly ? 88 : 110}
           // Lines glow where the net sinks; measured against the deepest
