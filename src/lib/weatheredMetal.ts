@@ -31,22 +31,24 @@ float wmFbm(vec3 p) {
 `;
 
 export type WeatheredMetalOptions = {
+  /** Strength of the hammered dents. */
+  bump?: number;
   /** Size of the crown in its own units, so the noise has the same scale whatever the model units are. */
   size: number;
 };
 
-export function applyWeatheredMetal(mat: THREE.MeshStandardMaterial, { size }: WeatheredMetalOptions) {
+export function applyWeatheredMetal(mat: THREE.MeshStandardMaterial, { size, bump = 0.03 }: WeatheredMetalOptions) {
   mat.color = new THREE.Color("#ffffff");
   mat.vertexColors = true;
-  mat.metalness = 0.55;
-  mat.roughness = 0.62;
+  mat.metalness = 1;
+  mat.roughness = 0.4;
   const freq = (1 / size).toFixed(4);
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vWmPos;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWmPos = position;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vWmPos;\n" + NOISE)
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWmPos;\n#define BUMP_AMP " + bump.toFixed(3) + "\n" + NOISE)
       .replace(
         "#include <color_fragment>",
         /* glsl */ `
@@ -55,35 +57,51 @@ export function applyWeatheredMetal(mat: THREE.MeshStandardMaterial, { size }: W
         #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
           ao = vColor.r;
         #endif
-        // Marbling: soft, stretched swirls of lighter and darker grey.
-        vec3 q = wp * vec3(3.0, 7.0, 3.0);
+        float crease = 1.0 - smoothstep(0.25, 0.97, ao);
+        // Silver with a soft, fine marbling (kept from the first try).
+        vec3 q = wp * vec3(5.0, 11.0, 5.0);
         float warp = wmFbm(q * 0.7);
         float marble = wmFbm(q + 2.4 * vec3(warp, warp * 0.6, -warp));
-        vec3 steel = mix(vec3(0.40, 0.38, 0.35), vec3(0.70, 0.66, 0.60), smoothstep(-0.35, 0.4, marble));
-        // Fine speckle, like a sanded surface.
-        steel *= 0.93 + 0.14 * wmNoise(wp * 90.0);
-        // Oxidised patches: large blotches, gathering in the creases.
-        float blotch = wmFbm(wp * 4.5 + 3.7) + 0.5 * wmFbm(wp * 14.0 - 1.3) * 0.5;
-        float crease = 1.0 - smoothstep(0.35, 0.95, ao);
-        float rust = smoothstep(0.02, 0.32, blotch + crease * 0.4);
-        vec3 rustCol = mix(vec3(0.36, 0.22, 0.14), vec3(0.55, 0.37, 0.25), smoothstep(-0.3, 0.4, wmNoise(wp * 22.0)));
-        vec3 base = mix(steel, rustCol, rust * 0.85);
-        // Darker metal in the creases around the ornaments.
-        base *= mix(0.28, 1.0, smoothstep(0.15, 0.95, ao));
+        vec3 silver = mix(vec3(0.66, 0.65, 0.63), vec3(0.86, 0.85, 0.83), smoothstep(-0.4, 0.4, marble));
+        // Tarnish: only in the creases and as small specks, near black with a
+        // faint warm tint, so every small ornament stands out against the
+        // polished high points (like old silver).
+        float specks = smoothstep(0.45, 0.58, wmNoise(wp * 45.0)) * 0.2;
+        float tarnish = clamp(crease * 1.15 + specks * (0.4 + crease), 0.0, 1.0);
+        vec3 tarnishCol = mix(vec3(0.16, 0.15, 0.14), vec3(0.30, 0.25, 0.20), smoothstep(-0.2, 0.4, wmNoise(wp * 30.0)));
+        vec3 base = mix(silver, tarnishCol, tarnish * 0.9);
+        base *= mix(0.35, 1.0, smoothstep(0.1, 0.9, ao));
         diffuseColor.rgb *= base;
-        float wmRust = rust;
-        float wmMarble = marble;
+        float wmTarnish = tarnish;
+        // Patches of polished and of matt (brushed) metal.
+        float wmPolish = smoothstep(-0.15, 0.25, wmFbm(wp * 6.0 + 11.0));
         `
       )
       .replace(
         "#include <roughnessmap_fragment>",
-        "float roughnessFactor = clamp(roughness + 0.25 * wmRust - 0.12 * wmMarble, 0.3, 0.95);"
+        "float roughnessFactor = clamp(mix(0.62, 0.28, wmPolish) + 0.35 * wmTarnish, 0.1, 0.95);"
       )
       .replace(
         "#include <metalnessmap_fragment>",
-        "float metalnessFactor = metalness * (1.0 - 0.75 * wmRust);"
+        "float metalnessFactor = metalness * (1.0 - 0.45 * wmTarnish);"
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        /* glsl */ `
+        #include <normal_fragment_maps>
+        // Hammered surface: soft dents, like hand-worked silver.
+        {
+          float hh = wmFbm(wp * 18.0);
+          vec3 vpos = -vViewPosition;
+          vec3 sx = dFdx(vpos), sy = dFdy(vpos);
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1) * faceDirection;
+          vec3 grad = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2);
+          normal = normalize(abs(det) * normal - grad * BUMP_AMP);
+        }
+        `
       );
   };
-  mat.customProgramCacheKey = () => "weathered-metal";
+  mat.customProgramCacheKey = () => "weathered-metal-3";
   mat.needsUpdate = true;
 }

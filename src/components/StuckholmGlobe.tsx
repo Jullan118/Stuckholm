@@ -326,7 +326,7 @@ function DriftingGlobe({
       if (mesh.isMesh && mesh.visible) {
         const m = mesh.material as THREE.MeshStandardMaterial;
         m.envMap = env;
-        m.envMapIntensity = 0.9;
+        m.envMapIntensity = 1.0;
         m.needsUpdate = true;
       }
     });
