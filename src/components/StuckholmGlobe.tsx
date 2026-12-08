@@ -279,7 +279,7 @@ const HOVER_RADIUS = 0.85;
 // way from the resting tilt. The 15-degree sideways lean (z) never changes.
 const PITCH_LIMIT = THREE.MathUtils.degToRad(15);
 // Resting tilt, on top of the sideways lean.
-const GLOBE_BASE_PITCH = 0.06; // radians; positive = the spin axis (up through the crown) leans slightly forward, toward the viewer (about 3.5 degrees)
+const GLOBE_BASE_PITCH = 0; // radians; 0 = the crown sits level (no forward/back tilt), only the sideways lean
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
 // The globe and its letter ring share one drag group, so the ring turns with
