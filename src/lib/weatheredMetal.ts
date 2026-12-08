@@ -58,32 +58,35 @@ export function applyWeatheredMetal(mat: THREE.MeshStandardMaterial, { size, bum
           ao = vColor.r;
         #endif
         float crease = 1.0 - smoothstep(0.25, 0.97, ao);
-        // Silver with a soft, fine marbling (kept from the first try).
+        // Contemporary, inverted: the metal is a cool, slightly lilac grey
+        // with soft marbling, and the details (everything sunk into the
+        // surface, the small ornaments) turn pearly white instead of dark.
         vec3 q = wp * vec3(5.0, 11.0, 5.0);
         float warp = wmFbm(q * 0.7);
         float marble = wmFbm(q + 2.4 * vec3(warp, warp * 0.6, -warp));
-        vec3 silver = mix(vec3(0.66, 0.65, 0.63), vec3(0.86, 0.85, 0.83), smoothstep(-0.4, 0.4, marble));
-        // Tarnish: only in the creases and as small specks, near black with a
-        // faint warm tint, so every small ornament stands out against the
-        // polished high points (like old silver).
-        float specks = smoothstep(0.45, 0.58, wmNoise(wp * 45.0)) * 0.2;
-        float tarnish = clamp(crease * 1.15 + specks * (0.4 + crease), 0.0, 1.0);
-        vec3 tarnishCol = mix(vec3(0.16, 0.15, 0.14), vec3(0.30, 0.25, 0.20), smoothstep(-0.2, 0.4, wmNoise(wp * 30.0)));
-        vec3 base = mix(silver, tarnishCol, tarnish * 0.9);
-        base *= mix(0.35, 1.0, smoothstep(0.1, 0.9, ao));
+        vec3 metalCol = mix(vec3(0.46, 0.46, 0.51), vec3(0.74, 0.74, 0.79), smoothstep(-0.4, 0.4, marble));
+        float detail = smoothstep(0.12, 0.55, crease) * 0.85;
+        // Scattered pearl dots, like the beads on the canvas.
+        float dots = smoothstep(0.6, 0.64, wmNoise(wp * 55.0)) * 0.7;
+        float pearl = clamp(detail + dots, 0.0, 1.0);
+        // Pearl white with a faint shift between pink and green.
+        float sh = wmNoise(wp * 25.0);
+        vec3 pearlCol = vec3(0.90, 0.89, 0.88) + vec3(0.03, -0.01, 0.0) * sh + vec3(-0.02, 0.02, 0.01) * wmNoise(wp * 13.0 + 5.0);
+        vec3 base = mix(metalCol, pearlCol, pearl);
+        // A little depth in the very deepest creases only.
+        base *= mix(0.7, 1.0, smoothstep(0.05, 0.5, ao));
         diffuseColor.rgb *= base;
-        float wmTarnish = tarnish;
-        // Patches of polished and of matt (brushed) metal.
+        float wmTarnish = pearl;
         float wmPolish = smoothstep(-0.15, 0.25, wmFbm(wp * 6.0 + 11.0));
         `
       )
       .replace(
         "#include <roughnessmap_fragment>",
-        "float roughnessFactor = clamp(mix(0.62, 0.28, wmPolish) + 0.35 * wmTarnish, 0.1, 0.95);"
+        "float roughnessFactor = mix(clamp(mix(0.6, 0.22, wmPolish), 0.1, 0.95), 0.3, wmTarnish);"
       )
       .replace(
         "#include <metalnessmap_fragment>",
-        "float metalnessFactor = metalness * (1.0 - 0.45 * wmTarnish);"
+        "float metalnessFactor = metalness * (1.0 - 0.85 * wmTarnish);"
       )
       .replace(
         "#include <normal_fragment_maps>",
@@ -102,6 +105,6 @@ export function applyWeatheredMetal(mat: THREE.MeshStandardMaterial, { size, bum
         `
       );
   };
-  mat.customProgramCacheKey = () => "weathered-metal-3";
+  mat.customProgramCacheKey = () => "weathered-metal-5";
   mat.needsUpdate = true;
 }
