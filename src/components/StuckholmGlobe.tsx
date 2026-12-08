@@ -200,9 +200,9 @@ const FLAT_GRID = true;
 //   else line opacity); CROWN_CAVITY: darkens creases and engravings
 //   (0 = off); CROWN_SOLID: opacity of the grey (overrides MATTE_OPACITY).
 const CROWN_EDGES = Number(new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("edges") ?? 0);
-const CROWN_CAVITY = Number(new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("cavity") ?? 0);
+const CROWN_CAVITY = Number(new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("cavity") ?? 1); // on (option C)
 const CROWN_EDGE_ANGLE = Number(new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("angle") ?? 35);
-const CROWN_SOLID = Number(new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("solid") ?? 0);
+const CROWN_SOLID = Number(new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("solid") ?? 0.92); // 8 % see-through (option C)
 
 // Bowl centre, in the grid's own x/z (under the crown).
 const BOWL_CENTER: [number, number] = [CROWN_X, 3.8 + 1.9 * SCENE_SIZE];
