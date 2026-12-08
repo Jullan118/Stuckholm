@@ -49,7 +49,8 @@ const CROWN_LIFT = 5.5;
 const CROWN_TEXT_LIFT = 0;
 // Light and air, after Julia's reference picture:
 // Faint white fill in the orbiting letters (0 = outlines only).
-const LETTER_FILL = 0.1;
+const LETTER_FILL = 0; // 0 = outlines only, as on the globe
+const LETTER_COLOR = "#e6e6e6"; // just under the glow threshold: no halo
 // Soft glow (bloom) round bright things: the crown's light lines, the letters,
 // the grid where it gathers at the crown's foot. Only things brighter than
 // BLOOM_THRESHOLD glow; keep intensity low so it doesn't turn neon.
@@ -469,7 +470,13 @@ export function createCrownWithLetters(
       });
     }
     const line = child as THREE.LineSegments;
-    if (line.isLineSegments) (line.material as THREE.LineBasicMaterial).fog = false;
+    if (line.isLineSegments) {
+      const m = line.material as THREE.LineBasicMaterial;
+      m.fog = false;
+      // Just under the glow threshold, so the letters are plain thin white
+      // outlines (as on the globe), without a halo.
+      m.color.set(LETTER_COLOR);
+    }
   });
 
   if (material === "holo") {
