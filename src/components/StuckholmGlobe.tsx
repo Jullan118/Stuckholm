@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float, useGLTF } from "@react-three/drei";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
+import { applyWeatheredMetal } from "@/lib/weatheredMetal";
 
 // The blob is a Rhino/Grasshopper export (blobben.glb). It is re-centred and
 // re-scaled in code, so the file's own units don't matter.
@@ -228,9 +229,9 @@ export function createCrownScene(globeScene: THREE.Object3D, crownScene: THREE.O
     } else {
       // Like the globe on aquam3ss.com/no1 (its grey through its texture came
       // out mid grey): mid grey, matt, 10 % see-through.
-      mat.color = new THREE.Color(CROWN_GREY);
-      mat.metalness = 0;
-      mat.roughness = 0.72;
+      // Matt weathered metal (Julia's welded steel plate, 8 Dec): marbled
+      // grey, rust-brown oxidised patches, darker in the creases.
+      applyWeatheredMetal(mat as THREE.MeshStandardMaterial, { size: Math.max(size.x, size.y, size.z) });
       mat.userData.baseColor = mat.color.clone();
       mat.transparent = true;
       mat.opacity = GLOBE_START_OPACITY;
@@ -314,6 +315,26 @@ function DriftingGlobe({
   React.useEffect(() => {
     progressRef.current = scrollProgress;
   }, [scrollProgress]);
+
+  // Soft studio reflections, so the matt metal reads as metal.
+  const { gl } = useThree();
+  React.useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(studioScene(), 0.04).texture;
+    blob.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh && mesh.visible) {
+        const m = mesh.material as THREE.MeshStandardMaterial;
+        m.envMap = env;
+        m.envMapIntensity = 0.9;
+        m.needsUpdate = true;
+      }
+    });
+    return () => {
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, blob]);
 
   // Every material on the globe body, collected once so the glitch can recolour them.
   const bodyMaterials = React.useMemo(() => {
