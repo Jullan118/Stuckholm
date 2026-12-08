@@ -231,7 +231,11 @@ export function createCrownScene(globeScene: THREE.Object3D, crownScene: THREE.O
       // out mid grey): mid grey, matt, 10 % see-through.
       // Matt weathered metal (Julia's welded steel plate, 8 Dec): marbled
       // grey, rust-brown oxidised patches, darker in the creases.
-      applyWeatheredMetal(mat as THREE.MeshStandardMaterial, { size: Math.max(size.x, size.y, size.z) });
+      applyWeatheredMetal(mat as THREE.MeshStandardMaterial, {
+        size: Math.max(size.x, size.y, size.z),
+        // The leaves (the one part with about 224k vertices) carry the stars.
+        stars: mesh.geometry.attributes.position?.count === 224435,
+      });
       mat.userData.baseColor = mat.color.clone();
       mat.transparent = true;
       mat.opacity = GLOBE_START_OPACITY;
