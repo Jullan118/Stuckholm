@@ -83,10 +83,10 @@ export function applyWeatheredMetal(mat: THREE.MeshStandardMaterial, { size, bum
         vec3 q = wp * vec3(5.0, 11.0, 5.0);
         float warp = wmFbm(q * 0.7);
         float marble = wmFbm(q + 2.4 * vec3(warp, warp * 0.6, -warp));
-        vec3 metalCol = mix(vec3(0.46, 0.46, 0.51), vec3(0.74, 0.74, 0.79), smoothstep(-0.4, 0.4, marble));
+        vec3 metalCol = mix(vec3(0.62, 0.62, 0.67), vec3(0.70, 0.70, 0.75), smoothstep(-0.4, 0.4, marble));
         float detail = smoothstep(0.12, 0.55, crease) * 0.85;
         // Scattered pearl dots, like the beads on the canvas.
-        float dots = smoothstep(0.6, 0.64, wmNoise(wp * 55.0)) * 0.7;
+        float dots = 0.0; // pearl dots off: they made the crown look spotty
         float pearl = clamp(detail + dots, 0.0, 1.0);
         // Pearl white with a faint shift between pink and green.
         float sh = wmNoise(wp * 25.0);
@@ -114,7 +114,7 @@ export function applyWeatheredMetal(mat: THREE.MeshStandardMaterial, { size, bum
       )
       .replace(
         "#include <roughnessmap_fragment>",
-        "float roughnessFactor = mix(mix(mix(clamp(mix(0.6, 0.22, wmPolish), 0.1, 0.95), 0.3, wmTarnish), 0.2, wmBlack), 0.42, wmInside);"
+        "float roughnessFactor = mix(mix(mix(clamp(mix(0.4, 0.3, wmPolish), 0.1, 0.95), 0.3, wmTarnish), 0.2, wmBlack), 0.42, wmInside);"
       )
       .replace(
         "#include <metalnessmap_fragment>",
@@ -137,6 +137,6 @@ export function applyWeatheredMetal(mat: THREE.MeshStandardMaterial, { size, bum
         `
       );
   };
-  mat.customProgramCacheKey = () => "weathered-metal-7" + (stars ? "-stars" : "");
+  mat.customProgramCacheKey = () => "weathered-metal-8" + (stars ? "-stars" : "");
   mat.needsUpdate = true;
 }
