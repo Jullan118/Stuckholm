@@ -12,7 +12,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 // The blob is a Rhino/Grasshopper export (blobben.glb). It is re-centred and
 // re-scaled in code, so the file's own units don't matter.
 export const BLOB_MODEL_URL: string =
-  (import.meta.env.VITE_BLOB_MODEL_URL as string | undefined) || "/models/globe_2610_v5.glb";
+  (import.meta.env.VITE_BLOB_MODEL_URL as string | undefined) || "/models/globe-letters.glb";
 // The crown (Julia's model) replaces the globe body on the home page. The
 // letter ring still comes from the globe file above, so it orbits the crown
 // exactly as it orbited the globe.
@@ -176,7 +176,14 @@ const MAIN_WELL: Well = {
 // (world units): its base sits at y = -13.5 with radius about 62, centred at
 // z = 3.8; the grid's own plane is at y = 1.27 * SCENE_SIZE.
 const CROWN_FOOT_Y = -13.5;
-const CROWN_FOOT_RADIUS = 62;
+// Crown on the home page: size (1 = as before; 0.8 = 20 % smaller) and
+// sideways place (world units; + = right). Its foot stays on the ground and
+// the hollow in the grid follows it.
+const CROWN_DISPLAY = 0.8;
+const CROWN_X = 9;
+const CROWN_FOOT_RADIUS = 62 * CROWN_DISPLAY;
+// Crown centre height at full size (its foot is at CROWN_FOOT_Y).
+const CROWN_CENTRE_Y = 14 + CROWN_LIFT;
 // Bowl: how far below the crown's foot its floor lies (so the net never cuts
 // through the crown or the text), how far out the floor stays flat, and
 // where the bowl has risen all the way back to the landscape.
@@ -184,7 +191,7 @@ const BOWL_BELOW_FOOT = 3;
 const BOWL_FLAT_RADIUS = CROWN_FOOT_RADIUS * 1.15;
 const BOWL_OUTER_RADIUS = CROWN_FOOT_RADIUS * 2.8;
 // Bowl centre, in the grid's own x/z (under the crown).
-const BOWL_CENTER: [number, number] = [0, 3.8 + 1.9 * SCENE_SIZE];
+const BOWL_CENTER: [number, number] = [CROWN_X, 3.8 + 1.9 * SCENE_SIZE];
 const CROWN_WELLS: Well[] = [
   {
     center: BOWL_CENTER,
@@ -268,7 +275,8 @@ const STAR = "#e0e0e0";
 
 useGLTF.preload(BLOB_MODEL_URL);
 useGLTF.preload(CROWN_MODEL_URL);
-useGLTF.preload(ERIK_MODEL_URL);
+// S:t Erik only appears in the glitch, which is off: don't download him then.
+if (GLITCH_ON) useGLTF.preload(ERIK_MODEL_URL);
 
 // The 16 "Raven" meshes are the letters; everything else is the blob.
 // three.js turns spaces into underscores, so match on the prefix.
@@ -888,7 +896,11 @@ function DriftingGlobe({
   return (
     // Outer group: the lean (30 degrees to the right) and 10 % larger size.
     // The inner group keeps the drag and spin.
-    <group position={[0, 14 + CROWN_LIFT, 3.8]} rotation={[0, 0, CROWN_LEAN]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
+    <group
+      position={[CROWN_X, CROWN_FOOT_Y + (CROWN_CENTRE_Y - CROWN_FOOT_Y) * CROWN_DISPLAY, 3.8]}
+      rotation={[0, 0, CROWN_LEAN]}
+      scale={2.17 * SCENE_SIZE * GLOBE_SIZE * CROWN_DISPLAY}
+    >
       {/* Hover group: the UFO bob and rock. The spin and drag sit inside it. */}
       <group ref={hoverRef}>
         {UFO_BEAM && (
@@ -900,6 +912,7 @@ function DriftingGlobe({
             glitchRef={glitchRef}
           />
         )}
+        {GLITCH_ON && (
         <React.Suspense fallback={null}>
           <StErik
             crownBase={crownBottom * 1.08}
@@ -908,6 +921,7 @@ function DriftingGlobe({
             fadeRef={fadeRef}
           />
         </React.Suspense>
+        )}
         {/* Worn-crown pose for the glitch: tilts back around the middle of
             its base and moves up a little, so it sits on S:t Erik's head. */}
         <group ref={wearRef} position={[0, crownBottom * 1.08, 0]}>
@@ -1540,7 +1554,12 @@ export function StuckholmGlobe({
         <FitCamera />
         {!backgroundOnly && (
           <ModelErrorBoundary>
+            {/* Own loading boundary: the sky and the grid show at once, and
+                the crown appears as soon as its file has loaded (before, the
+                whole scene stayed black until then). */}
+            <React.Suspense fallback={null}>
             <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchRef={containerRef} />
+            </React.Suspense>
           </ModelErrorBoundary>
         )}
         {/* Linjenätet under globen. Tonas bort när bakgrunden blir vit,

@@ -10,7 +10,7 @@ import path from "node:path";
 // theme can ship a new globe before that file is merged into main.
 const GLOBE_URL =
   process.env.THEME_GLOBE_URL ||
-  "https://raw.githubusercontent.com/Jullan118/Stuckholm/main/public/models/globe_2610_v5.glb";
+  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/globe-letters.glb";
 
 // The crown on the home page, served the same way as the globe. From the
 // consume-nav branch: the live Shopify theme follows that branch, and the
