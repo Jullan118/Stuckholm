@@ -28,6 +28,10 @@ const CROWN_OPACITY = 0.9;
 // "metal" = hard, polished silver (after Julia's reference), "holo" = the
 // holographic glass, "matte" = the earlier matt grey.
 const CROWN_MATERIAL: "metal" | "holo" | "matte" = "matte";
+// The see-through grey (as the globe on aquam3ss.com/no1): colour and how
+// opaque (0.55 = 45 % see-through).
+const MATTE_COLOR = "#a9adb3";
+const MATTE_OPACITY = 0.55;
 // Polished silver: colour, how rough (0 = mirror, 1 = matt) and how strong
 // the reflections of the studio lights are.
 const SILVER_COLOR = "#d6d9de";
@@ -422,6 +426,15 @@ export function createCrownWithLetters(
     // it still looks solid).
     mat.transparent = true;
     mat.depthWrite = true;
+    if (!metal && material === "matte") {
+      // Like the globe on aquam3ss.com/no1: mid grey, see-through enough to
+      // show the crown's far side and the grid behind it, both sides drawn,
+      // so it reads as a light, glassy model rather than clay.
+      mat.color = new THREE.Color(MATTE_COLOR);
+      mat.opacity = MATTE_OPACITY;
+      mat.side = THREE.DoubleSide;
+      mat.depthWrite = false;
+    }
     mesh.material = mat;
   });
 
@@ -776,7 +789,8 @@ function DriftingGlobe({
       const shader = mat as unknown as THREE.ShaderMaterial;
       if (shader.uniforms?.uOpacity) shader.uniforms.uOpacity.value = fade;
       else {
-        mat.opacity = (CROWN_MATERIAL === "metal" ? SILVER_OPACITY : CROWN_OPACITY) * fade;
+        mat.opacity =
+          (CROWN_MATERIAL === "metal" ? SILVER_OPACITY : CROWN_MATERIAL === "matte" ? MATTE_OPACITY : CROWN_OPACITY) * fade;
       }
     });
     // Holographic crown: grid and frost follow the crown as it spins.
