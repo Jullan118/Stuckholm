@@ -16,7 +16,7 @@ export const CROWN_MODEL_URL: string =
 const CROWN_SIZE = 1.15;
 // Crown look: the globe's grey and see-through, plus darkened creases so the
 // engravings show (option C).
-const CROWN_CAVITY = 1;
+const CROWN_CAVITY = 0; // off: the darkened creases looked blotchy
 const CROWN_GREY = "#9fa3a9";
 const BLOB_RADIUS = 3.2; // 20 % mindre än 4.0
 // Scales the letter ring around the globe. 1 = as placed in blobben.glb.
