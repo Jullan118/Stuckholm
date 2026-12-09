@@ -299,7 +299,7 @@ const HOVER_RADIUS = 0.85;
 const LEAN_START = 0;
 // How far above the screen's centre the crown sits (world units; about
 // 8 % of the screen height).
-const CROWN_LIFT = 12;
+const CROWN_LIFT = 16.5; // was 12; +4.5 = about 3 % of the screen height higher
 // The text that circles the crown: white outlines like on aquam3ss.com/no1.
 // scale 1 = as big as the text is in Julia's crown file.
 // Moves every letter of a ring of text outward by `amount` of its distance
@@ -361,7 +361,7 @@ const PEWTER = {
   opacity: 1, // solid metal (was 10 % see-through)
 };
 // Resting tilt, on top of the sideways lean.
-const GLOBE_BASE_PITCH = 0; // straight, no forward/back tilt
+const GLOBE_BASE_PITCH = -THREE.MathUtils.degToRad(3); // leans 3 degrees back (negative = back, as Julia sees it)
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
 // The globe and its letter ring share one drag group, so the ring turns with
