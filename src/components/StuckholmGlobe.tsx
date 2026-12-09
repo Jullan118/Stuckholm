@@ -1317,7 +1317,7 @@ export function TowerGlobe() {
   return (
     <Canvas
       dpr={[1, 1.5]}
-      camera={{ position: [0, 0, 16], fov: 40 }}
+      camera={{ position: [0, 0, 8], fov: 40 }} // 8 (was 16): the small crown twice as big
       gl={{ toneMapping: THREE.NoToneMapping, alpha: true }}
       style={{ background: "transparent" }}
     >
