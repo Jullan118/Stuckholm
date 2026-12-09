@@ -296,6 +296,8 @@ const LEAN_START = 0;
 // How far above the screen's centre the crown sits (world units; about
 // 8 % of the screen height).
 const CROWN_LIFT = 12;
+// The text that circles the crown: a bit smaller than in the file, white.
+const TEXT_RING = { scale: 0.85, color: "#ffffff" };
 // The home crown's material: pewter (tenn).
 const PEWTER = {
   color: "#a3a5a7", // soft, slightly warm grey
@@ -338,13 +340,55 @@ function DriftingGlobe({
 
   // Pewter (tenn): soft mid grey, satin rather than shiny, so it reads as
   // handmade and sculptural. Needs soft reflections to look like metal.
+  // The text ring in the crown file: the widest of its parts (the ring sits
+  // outside the crown). Made a little smaller and white; the crown is untouched.
+  const textMesh = React.useMemo(() => {
+    // Measured in each part's parent space: the compressed file stores every
+    // part in its own scale, so the raw geometry sizes can't be compared.
+    const boxOf = (mesh: THREE.Mesh) => {
+      mesh.updateMatrix();
+      mesh.geometry.computeBoundingBox();
+      return mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrix);
+    };
+    let widest: THREE.Mesh | null = null;
+    let widestR = 0;
+    // Only parts that are shown (the old globe's hidden body is skipped).
+    blob.traverseVisible((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const b = boxOf(mesh);
+      const r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
+      if (r > widestR) {
+        widestR = r;
+        widest = mesh;
+      }
+    });
+    const text = widest as THREE.Mesh | null;
+    if (text) {
+      // Shrink around the ring's own centre, so it stays at the same height.
+      const pivot = boxOf(text).getCenter(new THREE.Vector3());
+      text.position.sub(pivot).multiplyScalar(TEXT_RING.scale).add(pivot);
+      text.scale.multiplyScalar(TEXT_RING.scale);
+      const mat = (text.material as THREE.MeshStandardMaterial).clone();
+      mat.color.set(TEXT_RING.color);
+      mat.userData.baseColor = mat.color.clone();
+      mat.metalness = 0;
+      mat.roughness = 0.6;
+      mat.emissive = new THREE.Color(TEXT_RING.color);
+      mat.emissiveIntensity = 0.35; // stays white on the side away from the light
+      mat.envMap = null;
+      text.material = mat;
+    }
+    return text;
+  }, [blob]);
+
   const { gl } = useThree();
   React.useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
     const env = pmrem.fromScene(studioScene(), 0.04).texture;
     blob.traverse((child) => {
       const mesh = child as THREE.Mesh;
-      if (!mesh.isMesh || !mesh.visible) return;
+      if (!mesh.isMesh || !mesh.visible || mesh === textMesh) return;
       const mat = mesh.material as THREE.MeshStandardMaterial;
       mat.color.set(PEWTER.color);
       mat.userData.baseColor = mat.color.clone();
@@ -358,7 +402,7 @@ function DriftingGlobe({
       env.dispose();
       pmrem.dispose();
     };
-  }, [gl, blob]);
+  }, [gl, blob, textMesh]);
 
   React.useEffect(() => {
     progressRef.current = scrollProgress;
