@@ -70,7 +70,7 @@ const GLOBE_GREY = "#e4e7ea";
 const CRACK_GREY = "#9aa1a6"; // lighter grey for cracks and scratches
 
 // Night-sky navy at the top of the page, fading to white as you scroll.
-const SKY_DARK = new THREE.Color("#000000"); // helsvart
+const SKY_DARK = new THREE.Color("#ffffff"); // white sky behind the crown (was black)
 const SKY_WHITE = new THREE.Color("#ffffff");
 // Stars are white so they stay visible on the dark background.
 const STAR = "#ffffff";
@@ -353,13 +353,15 @@ function spreadLetters(source: THREE.BufferGeometry, amount: number) {
 
 // heightOnCrown: where the ring's middle sits, 0 = crown's bottom, 1 = top.
 // opacity 0.9 = 10 % see-through; heightOnCrown 0.171 = about 8 px above 0.15 on a laptop screen.
-const TEXT_RING = { scale: 0.765, heightOnCrown: 0.171, opacity: 0.9, spread: 0.15 }; // scale 0.765 = 10 % smaller than 0.85
+const TEXT_RING = { scale: 0.765, heightOnCrown: 0.171, opacity: 0.9, spread: 0.15, color: "#8a8a8a" }; // grey on the white sky // scale 0.765 = 10 % smaller than 0.85
 // The home crown's material: pewter (tenn).
+// Home page lights (only the home crown; the header crown is unchanged).
+const HOME_LIGHT = { ambient: 0.55, key: 1.2, raking: 2.6, rim: 1.1 };
 const PEWTER = {
   color: "#a3a5a7", // soft, slightly warm grey
   metalness: 0.8,
-  roughness: 0.5, // satin, soft highlights, no mirror shine
-  envIntensity: 1.15,
+  roughness: 0.36, // a little shinier (was 0.5): highlights follow the engraved edges
+  envIntensity: 0.85, // less even reflection = more contrast (was 1.15)
   opacity: 1, // solid metal (was 10 % see-through)
 };
 // Resting tilt, on top of the sideways lean.
@@ -417,7 +419,7 @@ function DriftingGlobe({
       }
     });
     const holder = new THREE.Group();
-    const lineMat = new THREE.LineBasicMaterial({ color: PAPER, transparent: true });
+    const lineMat = new THREE.LineBasicMaterial({ color: TEXT_RING.color, transparent: true });
     const mesh = text as THREE.Mesh | null;
     if (!mesh) return { holder, lineMat, mesh: null };
     // Out of the crown, keeping where it is.
@@ -874,13 +876,13 @@ function SkyField({ progress }: { progress: number }) {
   const materials = React.useMemo(
     () => ({
       dots: new THREE.PointsMaterial({
-        color: "#ffffff",
+        color: "#000000", // black stars on the white sky
         size: 1.8,
         sizeAttenuation: false,
         transparent: true,
         depthWrite: false,
       }),
-      line: new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true }),
+      line: new THREE.LineBasicMaterial({ color: "#000000", transparent: true }),
     }),
     []
   );
@@ -1027,8 +1029,15 @@ export function StuckholmGlobe({
         camera={{ position: [CAM_X, CAM_Y, CAM_Z], fov: 45, far: SKY_FAR }}
         gl={{ toneMapping: THREE.NoToneMapping }}
       >
-        <ambientLight intensity={1.4} />
-        <directionalLight position={[-8, 6, 6]} intensity={2.2} />
+        {/* Less even fill light, so the engravings get more contrast. */}
+        <ambientLight intensity={HOME_LIGHT.ambient} />
+        <directionalLight position={[-8, 6, 6]} intensity={HOME_LIGHT.key} />
+        {/* Raking light: low, from the side, almost along the crown's surface,
+            so every edge of the engravings casts a little shadow. As the crown
+            turns, the light sweeps across the details. */}
+        <directionalLight position={[-200, 22, 70]} intensity={HOME_LIGHT.raking} />
+        {/* A weaker one from the other side, behind, to trace the edges. */}
+        <directionalLight position={[180, 12, -90]} intensity={HOME_LIGHT.rim} />
         <SceneBackground progress={scrollProgress} />
         <SkyField progress={scrollProgress} />
         <FitCamera />
@@ -1126,7 +1135,7 @@ function GlobeCursor({
     <div
       ref={rootRef}
       aria-hidden
-      className="pointer-events-none absolute top-0 left-0 z-10 text-white transition-opacity duration-200"
+      className="pointer-events-none absolute top-0 left-0 z-10 text-black transition-opacity duration-200"
       style={{ opacity: 0 }}
     >
       {/* The arrow; rotated each frame so its tip aims at the globe. */}
