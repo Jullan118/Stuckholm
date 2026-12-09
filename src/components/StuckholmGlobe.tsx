@@ -296,6 +296,14 @@ const LEAN_START = 0;
 // How far above the screen's centre the crown sits (world units; about
 // 8 % of the screen height).
 const CROWN_LIFT = 12;
+// The home crown's material: pewter (tenn).
+const PEWTER = {
+  color: "#a3a5a7", // soft, slightly warm grey
+  metalness: 0.8,
+  roughness: 0.5, // satin, soft highlights, no mirror shine
+  envIntensity: 1.15,
+  opacity: 1, // solid metal (was 10 % see-through)
+};
 // Resting tilt, on top of the sideways lean.
 const GLOBE_BASE_PITCH = 0; // straight, no forward/back tilt
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
@@ -327,6 +335,30 @@ function DriftingGlobe({
     () => createCrownScene(gltf.scene, crownGltf.scene, false, true),
     [gltf.scene, crownGltf.scene]
   );
+
+  // Pewter (tenn): soft mid grey, satin rather than shiny, so it reads as
+  // handmade and sculptural. Needs soft reflections to look like metal.
+  const { gl } = useThree();
+  React.useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(studioScene(), 0.04).texture;
+    blob.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.visible) return;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      mat.color.set(PEWTER.color);
+      mat.userData.baseColor = mat.color.clone();
+      mat.metalness = PEWTER.metalness;
+      mat.roughness = PEWTER.roughness;
+      mat.envMap = env;
+      mat.envMapIntensity = PEWTER.envIntensity;
+      mat.needsUpdate = true;
+    });
+    return () => {
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, blob]);
 
   React.useEffect(() => {
     progressRef.current = scrollProgress;
@@ -373,7 +405,7 @@ function DriftingGlobe({
     // is gone by the time the background is white.
     const fade = 1 - THREE.MathUtils.smoothstep(progressRef.current, 0.2, 0.9);
     bodyMaterials.forEach((mat) => {
-      mat.opacity = GLOBE_START_OPACITY * fade;
+      mat.opacity = PEWTER.opacity * fade;
     });
 
     const drag = dragRef.current;
