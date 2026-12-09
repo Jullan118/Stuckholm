@@ -6,7 +6,8 @@
 //   "scale:-2" … "scale:2" → feminine (-2) … masculine (2) for the Trash filter
 //   "brand:X", "colour:X", "condition:X" → shown on the product page
 //   "sale:X"         → text of the black sale label on the picture, e.g.
-//                      "sale:90 % until 2027"
+//                      "sale:90 % until 2027" (without it the label reads
+//                      "<percent> % until 2027", see SALE_UNTIL)
 // A sale is switched on by giving the product a "Compare-at price" in Shopify
 // that is higher than its price: the old price is then shown struck through
 // in red, with the sale price in red under it.
@@ -61,6 +62,10 @@ export type ShopProduct = CommerceProduct & {
   createdAt: number; // when the product was created in Shopify (ms), for sorting
 };
 
+// Added after the percentage on the sale label ("90 % until 2027") when the
+// product has no "sale:..." tag. Change it here when the sale period changes.
+const SALE_UNTIL = "until 2027";
+
 function tagValue(tags: string[], key: string): string | null {
   const prefix = `${key}:`;
   const tag = tags.find((t) => t.toLowerCase().startsWith(prefix));
@@ -106,7 +111,8 @@ export function productFromShopify(p: ShopifyProduct): ShopProduct {
   const onSale = !!(compareAt && prices[0] && compareAt.amount > prices[0].amount);
   const saleTag = tagValue(p.tags, "sale");
   const saleLabel = onSale
-    ? saleTag ?? `${Math.round((1 - prices[0]!.amount / compareAt!.amount) * 100)} %`
+    ? saleTag ??
+      `${Math.round((1 - prices[0]!.amount / compareAt!.amount) * 100)} % ${SALE_UNTIL}`.trim()
     : null;
 
   return {
