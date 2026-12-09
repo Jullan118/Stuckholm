@@ -303,6 +303,9 @@ const LEAN_START = 0;
 const HOME_CROWN_SCALE = 1.17;
 const CROWN_LIFT = 16.5; // was 12; +4.5 = about 3 % of the screen height higher
 // The text that circles the crown: white outlines like on aquam3ss.com/no1.
+// Turned off (9 Dec): the crown now has "Stuck in Stockholm" engraved on its
+// band. Set to true to bring the ring back as it was.
+const SHOW_TEXT_RING = false;
 // scale 1 = as big as the text is in Julia's crown file.
 // Moves every letter of a ring of text outward by `amount` of its distance
 // from the ring's centre (0.15 = 15 % further out), without resizing it.
@@ -580,7 +583,7 @@ function DriftingGlobe({
             <primitive object={blob} />
             <group ref={ringRef}>
               <primitive object={letters} />
-              <primitive object={textRing.holder} />
+              {SHOW_TEXT_RING && <primitive object={textRing.holder} />}
             </group>
           </group>
         </Float>
