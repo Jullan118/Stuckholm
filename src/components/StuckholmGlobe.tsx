@@ -334,6 +334,13 @@ function DriftingGlobe({
     new THREE.Box3().setFromObject(blob).getBoundingSphere(sphere);
     return sphere.applyMatrix4(blob.matrixWorld.clone().invert());
   }, [blob]);
+  // Height of the crown's middle in its own space, so it can be lifted or
+  // lowered to sit exactly on the screen's centre (spinning is unaffected).
+  const crownMidY = React.useMemo(() => {
+    blob.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(blob);
+    return (box.min.y + box.max.y) / 2;
+  }, [blob]);
   const tmp = React.useMemo(
     () => ({ centre: new THREE.Vector3(), edge: new THREE.Vector3(), scale: new THREE.Vector3(), right: new THREE.Vector3() }),
     []
@@ -399,12 +406,16 @@ function DriftingGlobe({
   return (
     // Outer group: the lean (15 degrees to the right; was 30) and 10 % larger size.
     // The inner group keeps the drag and spin.
-    <group ref={leanGroupRef} position={[6.5, 14, 3.8]} rotation={[0, 0, -LEAN_START]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
+    // Placed on the point the camera looks at (CAM_TARGET), so the crown sits in
+    // the middle of the screen on every screen size.
+    <group ref={leanGroupRef} position={CAM_TARGET} rotation={[0, 0, -LEAN_START]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
       <group ref={groupRef} scale={1.08}>
         <Float speed={1.5} rotationIntensity={0} floatIntensity={0.4}>
-          <primitive object={blob} />
-          <group ref={ringRef}>
-            <primitive object={letters} />
+          <group position={[0, -crownMidY, 0]}>
+            <primitive object={blob} />
+            <group ref={ringRef}>
+              <primitive object={letters} />
+            </group>
           </group>
         </Float>
       </group>
