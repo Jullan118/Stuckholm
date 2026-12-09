@@ -301,7 +301,7 @@ const LEAN_START = 0;
 // 8 % of the screen height).
 // The home crown (with its text): 30 % bigger, then 10 % smaller (1.3 x 0.9).
 const HOME_CROWN_SCALE = 1.17;
-const CROWN_LIFT = 16.5; // was 12; +4.5 = about 3 % of the screen height higher
+const CROWN_LIFT = 9; // 1.5 units = about 1 % of the screen height (was 16.5, then 5 % lower)
 // The text that circles the crown: white outlines like on aquam3ss.com/no1.
 // Turned off (9 Dec): the crown now has "Stuck in Stockholm" engraved on its
 // band. Set to true to bring the ring back as it was.
@@ -829,8 +829,8 @@ function FitCamera() {
 // nothing lands on the net. Stars are tiny fixed-size dots and sparkles.
 const SKY_DISTANCE = 1500;
 const SKY_FAR = 5000; // camera far plane, so the sky isn't clipped
-const SKY_STAR_COUNT = 910;
-const SKY_SPARKLE_COUNT = 154;
+const SKY_STAR_COUNT = 819; // 10 % fewer than 910
+const SKY_SPARKLE_COUNT = 139; // 10 % fewer than 154
 // Height range of the sky stars (radians above the scene centre), spread
 // evenly from just above the grid's horizon to the top of the view.
 // No grid any more: the stars fill the whole view, also below the old horizon.
