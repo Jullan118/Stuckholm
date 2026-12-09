@@ -274,13 +274,11 @@ type InteractState = {
 // bounding circle; a bit less, since the blob is not perfectly round).
 const HOVER_RADIUS = 0.85;
 
-// The crown keeps spinning on its own. Sideways drag changes its sideways lean
-// (around z), from 30 degrees left to 30 degrees right; it starts at 15 degrees
-// right. The forward/back tilt (x) never changes.
-const LEAN_START = THREE.MathUtils.degToRad(15);
-const LEAN_LIMIT = THREE.MathUtils.degToRad(30);
+// The crown stands straight up (no lean) and keeps spinning on its own.
+// Sideways drag spins it faster or backwards; it never tips over.
+const LEAN_START = 0;
 // Resting tilt, on top of the sideways lean.
-const GLOBE_BASE_PITCH = -THREE.MathUtils.degToRad(5); // the crown leans 5 degrees back (negative = back, as Julia sees it)
+const GLOBE_BASE_PITCH = 0; // straight, no forward/back tilt
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
 // The globe and its letter ring share one drag group, so the ring turns with
@@ -354,11 +352,8 @@ function DriftingGlobe({
 
     const drag = dragRef.current;
     if (drag.dragging) {
-      leanRef.current = THREE.MathUtils.clamp(
-        leanRef.current + drag.deltaX * DRAG_SPEED,
-        -LEAN_LIMIT,
-        LEAN_LIMIT
-      );
+      // Sideways drag turns the crown around its upright axis.
+      yawRef.current += drag.deltaX * DRAG_SPEED;
       drag.deltaX = 0;
       drag.deltaY = 0;
     }
@@ -654,11 +649,12 @@ function FitCamera() {
 // nothing lands on the net. Stars are tiny fixed-size dots and sparkles.
 const SKY_DISTANCE = 1500;
 const SKY_FAR = 5000; // camera far plane, so the sky isn't clipped
-const SKY_STAR_COUNT = 480;
-const SKY_SPARKLE_COUNT = 80;
+const SKY_STAR_COUNT = 1300;
+const SKY_SPARKLE_COUNT = 220;
 // Height range of the sky stars (radians above the scene centre), spread
 // evenly from just above the grid's horizon to the top of the view.
-const SKY_EL_MIN = 0.0;
+// No grid any more: the stars fill the whole view, also below the old horizon.
+const SKY_EL_MIN = -0.9;
 const SKY_EL_MAX = 0.51;
 
 // Direction from the scene centre. -Z is into the scene, where the camera looks.
@@ -870,21 +866,6 @@ export function StuckholmGlobe({
             </React.Suspense>
           </ModelErrorBoundary>
         )}
-        {/* Linjenätet under globen. Tonas bort när bakgrunden blir vit. */}
-        <GravityGrid
-          wells={[MAIN_WELL]}
-          size={303.6 * SCENE_SIZE}
-          divisions={88}
-          depth={10.12 * SCENE_SIZE * DIP_DEPTH_SCALE}
-          falloff={11.4 * SCENE_SIZE * DIP_SCALE}
-          position={GRID_POS}
-          rotation={[0, 0, 0]}
-          clearRadius={0}
-          clearCenter={WELL_CENTER}
-          wellCenter={WELL_CENTER}
-          clearFade={0}
-          opacity={0.45 * (1 - scrollProgress)}
-        />
       </Canvas>
     </div>
   );
