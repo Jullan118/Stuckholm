@@ -299,8 +299,8 @@ const HOVER_RADIUS = 0.85;
 const LEAN_START = 0;
 // How far above the screen's centre the crown sits (world units; about
 // 8 % of the screen height).
-// The home crown (with its text) 30 % bigger.
-const HOME_CROWN_SCALE = 1.3;
+// The home crown (with its text): 30 % bigger, then 10 % smaller (1.3 x 0.9).
+const HOME_CROWN_SCALE = 1.17;
 const CROWN_LIFT = 16.5; // was 12; +4.5 = about 3 % of the screen height higher
 // The text that circles the crown: white outlines like on aquam3ss.com/no1.
 // scale 1 = as big as the text is in Julia's crown file.
