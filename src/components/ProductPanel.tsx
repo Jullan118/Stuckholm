@@ -1,3 +1,4 @@
+import { SalePrice } from "@/components/SalePrice";
 import * as React from "react";
 import { SizeGuide } from "@/components/SizeGuide";
 import { DriftingStars } from "@/components/DriftingStars";
@@ -176,7 +177,13 @@ function PanelContent({ product }: { product: ShopProduct }) {
             <h1 className="bg-black text-white px-[0.3em] box-decoration-clone">{product.title}</h1>
             {product.priceText && (
               // Right-aligned, ending on the Add to cart button's right edge.
-              <p className="ml-auto bg-black text-white px-[0.3em] whitespace-nowrap">{product.priceText}</p>
+              product.compareAtText ? (
+                <p className="ml-auto bg-black px-[0.3em]">
+                  <SalePrice product={product} />
+                </p>
+              ) : (
+                <p className="ml-auto bg-black text-white px-[0.3em] whitespace-nowrap">{product.priceText}</p>
+              )
             )}
           </div>
 

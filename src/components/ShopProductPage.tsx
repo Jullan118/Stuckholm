@@ -1,3 +1,4 @@
+import { SalePrice } from "@/components/SalePrice";
 import * as React from "react";
 import { SizeGuide } from "@/components/SizeGuide";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -152,7 +153,9 @@ export function ShopProductPage({
               {product.title}
             </h1>
             {product.priceText && (
-              <p className="text-black text-sm whitespace-nowrap">{product.priceText}</p>
+              <p className="text-black text-sm">
+                <SalePrice product={product} className="!items-start" />
+              </p>
             )}
           </div>
 

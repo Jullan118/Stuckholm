@@ -34,6 +34,7 @@ const VARIANT_FIELDS = `
   title
   availableForSale
   price { amount currencyCode }
+  compareAtPrice { amount currencyCode }
   selectedOptions { name value }
   image { url }
 `;
@@ -70,6 +71,7 @@ export type ShopifyVariant = {
   title: string;
   availableForSale: boolean;
   price: ShopifyMoney;
+  compareAtPrice: ShopifyMoney | null;
   selectedOptions: { name: string; value: string }[];
   image: { url: string } | null;
 };

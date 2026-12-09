@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import type { ShopProduct } from "@/lib/shopProducts";
 import { isSoldOut } from "@/lib/commerce";
+import { SaleLabel, SalePrice } from "@/components/SalePrice";
 
 // Grid of product images: two across on phones, four on wider screens.
 // Under each image, on separate lines: name, colour and price. The colour
@@ -54,6 +55,7 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
             ) : (
               <div className="w-full h-full flex items-center justify-center text-black/60">Image</div>
             )}
+            <SaleLabel text={product.saleLabel} />
             {isSoldOut(product) && (
               <span className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap bg-white px-3 py-1.5 text-sm uppercase tracking-wide text-[#8b2c35]">
                 Sold out
@@ -65,7 +67,7 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
           <span className="block mt-auto px-3 sm:px-4 label-size leading-snug text-black">
             <span className="flex items-baseline justify-between gap-3">
               <span className="min-w-0">{product.title}</span>
-              <span className="shrink-0 whitespace-nowrap text-[rgb(204,204,204)]">{product.priceText}</span>
+              <SalePrice product={product} className="shrink-0" priceClassName="text-[rgb(204,204,204)]" />
             </span>
             {product.colour && <span className="block">{product.colour}</span>}
           </span>

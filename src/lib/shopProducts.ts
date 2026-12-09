@@ -5,6 +5,11 @@
 //   anything else    → a new piece, shown on /in-stock
 //   "scale:-2" … "scale:2" → feminine (-2) … masculine (2) for the Trash filter
 //   "brand:X", "colour:X", "condition:X" → shown on the product page
+//   "sale:X"         → text of the black sale label on the picture, e.g.
+//                      "sale:90 % until 2027"
+// A sale is switched on by giving the product a "Compare-at price" in Shopify
+// that is higher than its price: the old price is then shown struck through
+// in red, with the sale price in red under it.
 // The vendor field is the seller name for Trash pieces.
 import * as React from "react";
 import {
@@ -49,6 +54,8 @@ export type ShopProduct = CommerceProduct & {
   colour: string | null;
   condition: string | null;
   priceText: string; // lowest variant price, formatted ("350 kr")
+  compareAtText: string | null; // the old price when on sale ("3800 kr"), else null
+  saleLabel: string | null; // text of the sale label on the picture, else null
   minPrice: number | null; // lowest variant price, for sorting
   sizeGuide: SizeGuideData | null;
   createdAt: number; // when the product was created in Shopify (ms), for sorting
@@ -91,6 +98,17 @@ export function productFromShopify(p: ShopifyProduct): ShopProduct {
     .filter((m): m is Money => m !== null)
     .sort((a, b) => a.amount - b.amount);
 
+  // On sale when the cheapest variant has a higher compare-at price.
+  const cheapest = p.variants.nodes
+    .filter((v) => toMoney(v.price))
+    .sort((a, b) => Number(a.price.amount) - Number(b.price.amount))[0];
+  const compareAt = cheapest ? toMoney(cheapest.compareAtPrice) : null;
+  const onSale = !!(compareAt && prices[0] && compareAt.amount > prices[0].amount);
+  const saleTag = tagValue(p.tags, "sale");
+  const saleLabel = onSale
+    ? saleTag ?? `${Math.round((1 - prices[0]!.amount / compareAt!.amount) * 100)} %`
+    : null;
+
   return {
     id: p.id,
     handle: p.handle,
@@ -128,6 +146,8 @@ export function productFromShopify(p: ShopifyProduct): ShopProduct {
     colour: tagValue(p.tags, "colour"),
     condition: tagValue(p.tags, "condition"),
     priceText: prices[0] ? formatMoney(prices[0]) : "",
+    compareAtText: onSale ? formatMoney(compareAt!) : null,
+    saleLabel,
   };
 }
 
