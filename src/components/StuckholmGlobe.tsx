@@ -830,8 +830,8 @@ function FitCamera() {
 // nothing lands on the net. Stars are tiny fixed-size dots and sparkles.
 const SKY_DISTANCE = 1500;
 const SKY_FAR = 5000; // camera far plane, so the sky isn't clipped
-const SKY_STAR_COUNT = 573; // small white dots: 30 % fewer than 819
-const SKY_SPARKLE_COUNT = 139; // 10 % fewer than 154
+const SKY_STAR_COUNT = 401; // small white dots: 30 % fewer than 573
+const SKY_SPARKLE_COUNT = 97; // 30 % fewer than 139
 // Height range of the sky stars (radians above the scene centre), spread
 // evenly from just above the grid's horizon to the top of the view.
 // No grid any more: the stars fill the whole view, also below the old horizon.
