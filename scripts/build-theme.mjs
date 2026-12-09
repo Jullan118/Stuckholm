@@ -19,6 +19,11 @@ const CROWN_URL =
   process.env.THEME_CROWN_URL ||
   "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/crown.glb";
 
+// The detailed crown with its own text, on the home page.
+const CROWN_DETAIL_URL =
+  process.env.THEME_CROWN_DETAIL_URL ||
+  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/crown-detail.glb";
+
 // S:t Erik (shown in the glitch), served the same way.
 const ERIK_URL =
   process.env.THEME_ERIK_URL ||
@@ -31,6 +36,7 @@ execSync("npx vite build --config vite.theme.config.ts", {
     VITE_USE_HASH_ROUTER: "1",
     VITE_BLOB_MODEL_URL: GLOBE_URL,
     VITE_CROWN_MODEL_URL: CROWN_URL,
+    VITE_CROWN_DETAIL_MODEL_URL: CROWN_DETAIL_URL,
     VITE_ERIK_MODEL_URL: ERIK_URL,
   },
 });

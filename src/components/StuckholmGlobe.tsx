@@ -10,6 +10,11 @@ export const BLOB_MODEL_URL: string =
   (import.meta.env.VITE_BLOB_MODEL_URL as string | undefined) || "/models/globe-letters.glb";
 // The crown (Julia's model) stands where the globe body was. The globe file
 // now only supplies the letter ring (its body is hidden).
+// Julia's detailed crown with its own text (kronann.glb), only on the home
+// page. It holds both the crown and the "Stuck in Stuckholm" text, so the old
+// letter ring is not shown with it. Compressed with meshopt, nothing removed.
+export const CROWN_DETAIL_MODEL_URL: string =
+  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-detail.glb";
 export const CROWN_MODEL_URL: string =
   (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown.glb";
 // Crown width compared with the globe's (1 = as wide as the globe was).
@@ -73,6 +78,7 @@ const STAR = "#ffffff";
 
 useGLTF.preload(BLOB_MODEL_URL);
 useGLTF.preload(CROWN_MODEL_URL);
+useGLTF.preload(CROWN_DETAIL_MODEL_URL);
 
 // The 16 "Raven" meshes are the letters; everything else is the blob.
 // three.js turns spaces into underscores, so match on the prefix.
@@ -190,7 +196,12 @@ export function createBlobFromModel(scene: THREE.Object3D, fillColor: string = G
 // The globe's parts with the crown in place of the globe body: the body is
 // hidden (it only gives the size and centre), the crown is centred where the
 // globe was and scaled to its width, and the letter cross on top is dropped.
-export function createCrownScene(globeScene: THREE.Object3D, crownScene: THREE.Object3D, metal = false) {
+export function createCrownScene(
+  globeScene: THREE.Object3D,
+  crownScene: THREE.Object3D,
+  metal = false,
+  ownText = false // the crown file brings its own text: drop the old letter ring
+) {
   const parts = createBlobFromModel(globeScene);
   const { blob, letters } = parts;
   blob.updateMatrixWorld(true);
@@ -199,7 +210,7 @@ export function createCrownScene(globeScene: THREE.Object3D, crownScene: THREE.O
   const globeCentre = globeBox.getCenter(new THREE.Vector3());
   blob.children.forEach((child) => (child.visible = false));
   letters.children
-    .filter((child) => child.name.replace(/ /g, "_").startsWith("Handskiss_versal"))
+    .filter((child) => ownText || child.name.replace(/ /g, "_").startsWith("Handskiss_versal"))
     .forEach((child) => letters.remove(child));
 
   const crown = crownScene.clone(true);
@@ -208,7 +219,12 @@ export function createCrownScene(globeScene: THREE.Object3D, crownScene: THREE.O
   const size = box.getSize(new THREE.Vector3());
   const centre = box.getCenter(new THREE.Vector3());
   // Size in the blob's own units (the blob is scaled), so divide by its scale.
-  const scale = (Math.max(globeSize.x, globeSize.z) * CROWN_SIZE) / Math.max(size.x, size.z) / blob.scale.x;
+  // With its own text ring the box is wider than the crown itself (ring
+  // 0.0792 vs crown 0.0643 in the file), so it is scaled up to keep the crown
+  // as big as before.
+  const sizeFactor = ownText ? 0.0792 / 0.0643 : 1;
+  const scale =
+    (Math.max(globeSize.x, globeSize.z) * CROWN_SIZE * sizeFactor) / Math.max(size.x, size.z) / blob.scale.x;
   crown.scale.setScalar(scale);
   const localCentre = blob.worldToLocal(globeCentre.clone());
   crown.position.copy(localCentre).sub(centre.multiplyScalar(scale));
@@ -303,9 +319,9 @@ function DriftingGlobe({
   const leanRef = React.useRef(LEAN_START); // positive = leans right
   const leanGroupRef = React.useRef<THREE.Group>(null);
   const gltf = useGLTF(BLOB_MODEL_URL);
-  const crownGltf = useGLTF(CROWN_MODEL_URL);
+  const crownGltf = useGLTF(CROWN_DETAIL_MODEL_URL);
   const { blob, letters } = React.useMemo(
-    () => createCrownScene(gltf.scene, crownGltf.scene),
+    () => createCrownScene(gltf.scene, crownGltf.scene, false, true),
     [gltf.scene, crownGltf.scene]
   );
 
