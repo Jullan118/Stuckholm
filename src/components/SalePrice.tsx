@@ -35,7 +35,7 @@ export function SalePrice({
 export function SaleLabel({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <span className="absolute top-3 left-3 sm:top-4 sm:left-4 z-[5] bg-black text-white px-3 py-1 sm:px-4 sm:py-1.5 label-size leading-snug whitespace-nowrap">
+    <span className="absolute top-3 left-3 sm:top-4 sm:left-4 z-[5] bg-black text-white px-1.5 py-0.5 sm:px-2 sm:py-0.5 text-[clamp(11px,0.95vw,17px)] leading-tight whitespace-nowrap">
       {text}
     </span>
   );
