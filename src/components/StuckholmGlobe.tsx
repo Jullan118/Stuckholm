@@ -299,6 +299,8 @@ const HOVER_RADIUS = 0.85;
 const LEAN_START = 0;
 // How far above the screen's centre the crown sits (world units; about
 // 8 % of the screen height).
+// The home crown (with its text) 30 % bigger.
+const HOME_CROWN_SCALE = 1.3;
 const CROWN_LIFT = 16.5; // was 12; +4.5 = about 3 % of the screen height higher
 // The text that circles the crown: white outlines like on aquam3ss.com/no1.
 // scale 1 = as big as the text is in Julia's crown file.
@@ -569,7 +571,7 @@ function DriftingGlobe({
     // The inner group keeps the drag and spin.
     // Placed on the point the camera looks at (CAM_TARGET), so the crown sits in
     // the middle of the screen on every screen size.
-    <group ref={leanGroupRef} position={[CAM_TARGET[0], CAM_TARGET[1] + CROWN_LIFT, CAM_TARGET[2]]} rotation={[0, 0, -LEAN_START]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
+    <group ref={leanGroupRef} position={[CAM_TARGET[0], CAM_TARGET[1] + CROWN_LIFT, CAM_TARGET[2]]} rotation={[0, 0, -LEAN_START]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE * HOME_CROWN_SCALE}>
       <group ref={groupRef} scale={1.08}>
         <Float speed={1.5} rotationIntensity={0} floatIntensity={0.4}>
           <group position={[0, -crownMidY, 0]}>
