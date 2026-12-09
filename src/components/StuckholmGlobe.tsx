@@ -293,6 +293,9 @@ const HOVER_RADIUS = 0.85;
 // The crown stands straight up (no lean) and keeps spinning on its own.
 // Sideways drag spins it faster or backwards; it never tips over.
 const LEAN_START = 0;
+// How far above the screen's centre the crown sits (world units; about
+// 8 % of the screen height).
+const CROWN_LIFT = 12;
 // Resting tilt, on top of the sideways lean.
 const GLOBE_BASE_PITCH = 0; // straight, no forward/back tilt
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
@@ -424,7 +427,7 @@ function DriftingGlobe({
     // The inner group keeps the drag and spin.
     // Placed on the point the camera looks at (CAM_TARGET), so the crown sits in
     // the middle of the screen on every screen size.
-    <group ref={leanGroupRef} position={CAM_TARGET} rotation={[0, 0, -LEAN_START]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
+    <group ref={leanGroupRef} position={[CAM_TARGET[0], CAM_TARGET[1] + CROWN_LIFT, CAM_TARGET[2]]} rotation={[0, 0, -LEAN_START]} scale={2.17 * SCENE_SIZE * GLOBE_SIZE}>
       <group ref={groupRef} scale={1.08}>
         <Float speed={1.5} rotationIntensity={0} floatIntensity={0.4}>
           <group position={[0, -crownMidY, 0]}>
