@@ -302,8 +302,8 @@ const LEAN_START = 0;
 const CROWN_LIFT = 12;
 // The text that circles the crown: white outlines like on aquam3ss.com/no1.
 // scale 1 = as big as the text is in Julia's crown file.
-// lift: up (+) or down (-) from the crown's middle, in the crown's units.
-const TEXT_RING = { scale: 0.85, lift: 0 };
+// heightOnCrown: where the ring's middle sits, 0 = crown's bottom, 1 = top.
+const TEXT_RING = { scale: 0.85, heightOnCrown: 0.15 };
 // The home crown's material: pewter (tenn).
 const PEWTER = {
   color: "#a3a5a7", // soft, slightly warm grey
@@ -386,8 +386,9 @@ function DriftingGlobe({
     blob.traverseVisible((c) => {
       if ((c as THREE.Mesh).isMesh) crownBox.expandByObject(c);
     });
-    const crownMid = crownBox.getCenter(new THREE.Vector3());
-    holder.position.set(oldCentre.x, crownMid.y + TEXT_RING.lift, oldCentre.z).sub(centre.multiplyScalar(k));
+    // Centred on the crown's lower band: a little up from the crown's bottom.
+    const ringY = crownBox.min.y + (crownBox.max.y - crownBox.min.y) * TEXT_RING.heightOnCrown;
+    holder.position.set(oldCentre.x, ringY, oldCentre.z).sub(centre.multiplyScalar(k));
     // Outline only.
     mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 20), lineMat));
     mesh.material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
