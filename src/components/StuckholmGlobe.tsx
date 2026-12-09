@@ -209,6 +209,10 @@ export function createCrownScene(
   const globeSize = globeBox.getSize(new THREE.Vector3());
   const globeCentre = globeBox.getCenter(new THREE.Vector3());
   blob.children.forEach((child) => (child.visible = false));
+  // Where the old letter ring sat (the one on aquam3ss.com/no1), so a crown
+  // with its own text can put that text in the same place and size.
+  letters.updateMatrixWorld(true);
+  const oldRing = new THREE.Box3().setFromObject(letters);
   letters.children
     .filter((child) => ownText || child.name.replace(/ /g, "_").startsWith("Handskiss_versal"))
     .forEach((child) => letters.remove(child));
@@ -265,7 +269,7 @@ export function createCrownScene(
     mesh.material = mat;
   });
   blob.add(crown);
-  return parts;
+  return { ...parts, oldRing };
 }
 
 type DragState = { dragging: boolean; deltaX: number; deltaY: number };
@@ -296,8 +300,10 @@ const LEAN_START = 0;
 // How far above the screen's centre the crown sits (world units; about
 // 8 % of the screen height).
 const CROWN_LIFT = 12;
-// The text that circles the crown: a bit smaller than in the file, white.
-const TEXT_RING = { scale: 0.85, color: "#ffffff" };
+// The text that circles the crown: white outlines like on aquam3ss.com/no1.
+// scale 1 = exactly as big as the old letter ring around the globe.
+// lift: up (+) or down (-) from the crown's middle, in the crown's units.
+const TEXT_RING = { scale: 1, lift: 0 };
 // The home crown's material: pewter (tenn).
 const PEWTER = {
   color: "#a3a5a7", // soft, slightly warm grey
@@ -333,7 +339,7 @@ function DriftingGlobe({
   const leanGroupRef = React.useRef<THREE.Group>(null);
   const gltf = useGLTF(BLOB_MODEL_URL);
   const crownGltf = useGLTF(CROWN_DETAIL_MODEL_URL);
-  const { blob, letters } = React.useMemo(
+  const { blob, letters, oldRing } = React.useMemo(
     () => createCrownScene(gltf.scene, crownGltf.scene, false, true),
     [gltf.scene, crownGltf.scene]
   );
@@ -342,45 +348,54 @@ function DriftingGlobe({
   // handmade and sculptural. Needs soft reflections to look like metal.
   // The text ring in the crown file: the widest of its parts (the ring sits
   // outside the crown). Made a little smaller and white; the crown is untouched.
-  const textMesh = React.useMemo(() => {
-    // Measured in each part's parent space: the compressed file stores every
-    // part in its own scale, so the raw geometry sizes can't be compared.
-    const boxOf = (mesh: THREE.Mesh) => {
-      mesh.updateMatrix();
-      mesh.geometry.computeBoundingBox();
-      return mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrix);
-    };
-    let widest: THREE.Mesh | null = null;
+  // The text in the crown file (the widest part: it rings the crown), drawn
+  // like the letters on aquam3ss.com/no1: white outlines only, no fill, at the
+  // old ring's size and place around the crown. Kept level (not tilted).
+  const textRing = React.useMemo(() => {
+    blob.updateMatrixWorld(true);
+    let text: THREE.Mesh | null = null;
     let widestR = 0;
     // Only parts that are shown (the old globe's hidden body is skipped).
     blob.traverseVisible((child) => {
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh) return;
-      const b = boxOf(mesh);
+      const b = new THREE.Box3().setFromObject(mesh);
       const r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
       if (r > widestR) {
         widestR = r;
-        widest = mesh;
+        text = mesh;
       }
     });
-    const text = widest as THREE.Mesh | null;
-    if (text) {
-      // Shrink around the ring's own centre, so it stays at the same height.
-      const pivot = boxOf(text).getCenter(new THREE.Vector3());
-      text.position.sub(pivot).multiplyScalar(TEXT_RING.scale).add(pivot);
-      text.scale.multiplyScalar(TEXT_RING.scale);
-      const mat = (text.material as THREE.MeshStandardMaterial).clone();
-      mat.color.set(TEXT_RING.color);
-      mat.userData.baseColor = mat.color.clone();
-      mat.metalness = 0;
-      mat.roughness = 0.6;
-      mat.emissive = new THREE.Color(TEXT_RING.color);
-      mat.emissiveIntensity = 0.35; // stays white on the side away from the light
-      mat.envMap = null;
-      text.material = mat;
-    }
-    return text;
-  }, [blob]);
+    const holder = new THREE.Group();
+    const lineMat = new THREE.LineBasicMaterial({ color: PAPER, transparent: true });
+    const mesh = text as THREE.Mesh | null;
+    if (!mesh) return { holder, lineMat, mesh: null };
+    // Out of the crown, keeping where it is.
+    holder.attach(mesh);
+    const box = new THREE.Box3().setFromObject(mesh);
+    const centre = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const oldCentre = oldRing.getCenter(new THREE.Vector3());
+    const oldSize = oldRing.getSize(new THREE.Vector3());
+    // Same size compared to the crown as the old ring was compared to the
+    // globe: the crown is wider than the globe was, so the ring grows with it.
+    const crownWider = CROWN_SIZE * (0.0792 / 0.0643);
+    const k = (Math.max(oldSize.x, oldSize.z) / Math.max(size.x, size.z)) * crownWider * TEXT_RING.scale;
+    holder.scale.setScalar(k);
+    // Level ring through the crown's middle, like the old ring went round the
+    // middle of the globe (the old ring was tilted, so only its width is used).
+    const crownBox = new THREE.Box3();
+    blob.traverseVisible((c) => {
+      if ((c as THREE.Mesh).isMesh) crownBox.expandByObject(c);
+    });
+    const crownMid = crownBox.getCenter(new THREE.Vector3());
+    holder.position.set(oldCentre.x, crownMid.y + TEXT_RING.lift, oldCentre.z).sub(centre.multiplyScalar(k));
+    // Outline only.
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 20), lineMat));
+    mesh.material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    return { holder, lineMat, mesh };
+  }, [blob, oldRing]);
+  const textMesh = textRing.mesh;
 
   const { gl } = useThree();
   React.useEffect(() => {
@@ -451,6 +466,7 @@ function DriftingGlobe({
     bodyMaterials.forEach((mat) => {
       mat.opacity = PEWTER.opacity * fade;
     });
+    textRing.lineMat.opacity = fade;
 
     const drag = dragRef.current;
     if (drag.dragging) {
@@ -510,6 +526,7 @@ function DriftingGlobe({
             <primitive object={blob} />
             <group ref={ringRef}>
               <primitive object={letters} />
+              <primitive object={textRing.holder} />
             </group>
           </group>
         </Float>
@@ -742,7 +759,9 @@ function FitCamera() {
     const aspect = size.width / size.height;
     const halfTan = Math.tan(THREE.MathUtils.degToRad(45 / 2));
     // 75 = half-width (world units) the view must hold: the letter ring and the sun/Earth.
-    const fit = 75 / (halfTan * aspect);
+    // 105 = half the width of the big outline text ring around the crown,
+    // plus a little margin, so it fits on narrow (phone) screens too.
+    const fit = 105 / (halfTan * aspect);
     camera.position.set(CAM_X, CAM_Y, Math.max(CAM_Z, fit));
     // Titta ner så att nätet fyller hela bilden ända ut till kanten.
     camera.lookAt(CAM_TARGET[0], CAM_TARGET[1], CAM_TARGET[2]);
