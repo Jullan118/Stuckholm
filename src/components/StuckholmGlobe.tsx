@@ -301,9 +301,9 @@ const LEAN_START = 0;
 // 8 % of the screen height).
 const CROWN_LIFT = 12;
 // The text that circles the crown: white outlines like on aquam3ss.com/no1.
-// scale 1 = exactly as big as the old letter ring around the globe.
+// scale 1 = as big as the text is in Julia's crown file.
 // lift: up (+) or down (-) from the crown's middle, in the crown's units.
-const TEXT_RING = { scale: 1, lift: 0 };
+const TEXT_RING = { scale: 0.85, lift: 0 };
 // The home crown's material: pewter (tenn).
 const PEWTER = {
   color: "#a3a5a7", // soft, slightly warm grey
@@ -377,10 +377,8 @@ function DriftingGlobe({
     const size = box.getSize(new THREE.Vector3());
     const oldCentre = oldRing.getCenter(new THREE.Vector3());
     const oldSize = oldRing.getSize(new THREE.Vector3());
-    // Same size compared to the crown as the old ring was compared to the
-    // globe: the crown is wider than the globe was, so the ring grows with it.
-    const crownWider = CROWN_SIZE * (0.0792 / 0.0643);
-    const k = (Math.max(oldSize.x, oldSize.z) / Math.max(size.x, size.z)) * crownWider * TEXT_RING.scale;
+    // Same size as the text had just before (85 % of its size in the file).
+    const k = TEXT_RING.scale;
     holder.scale.setScalar(k);
     // Level ring through the crown's middle, like the old ring went round the
     // middle of the globe (the old ring was tilted, so only its width is used).
@@ -759,9 +757,7 @@ function FitCamera() {
     const aspect = size.width / size.height;
     const halfTan = Math.tan(THREE.MathUtils.degToRad(45 / 2));
     // 75 = half-width (world units) the view must hold: the letter ring and the sun/Earth.
-    // 105 = half the width of the big outline text ring around the crown,
-    // plus a little margin, so it fits on narrow (phone) screens too.
-    const fit = 105 / (halfTan * aspect);
+    const fit = 75 / (halfTan * aspect);
     camera.position.set(CAM_X, CAM_Y, Math.max(CAM_Z, fit));
     // Titta ner så att nätet fyller hela bilden ända ut till kanten.
     camera.lookAt(CAM_TARGET[0], CAM_TARGET[1], CAM_TARGET[2]);
