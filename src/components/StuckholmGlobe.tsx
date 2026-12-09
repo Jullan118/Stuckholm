@@ -303,7 +303,7 @@ const CROWN_LIFT = 12;
 // The text that circles the crown: white outlines like on aquam3ss.com/no1.
 // scale 1 = as big as the text is in Julia's crown file.
 // heightOnCrown: where the ring's middle sits, 0 = crown's bottom, 1 = top.
-const TEXT_RING = { scale: 0.85, heightOnCrown: 0.171 }; // 0.171: about 8 px higher than 0.15 on a laptop screen
+const TEXT_RING = { scale: 0.85, heightOnCrown: 0.171, opacity: 0.9 }; // opacity 0.9 = 10 % see-through; // 0.171: about 8 px higher than 0.15 on a laptop screen
 // The home crown's material: pewter (tenn).
 const PEWTER = {
   color: "#a3a5a7", // soft, slightly warm grey
@@ -465,7 +465,7 @@ function DriftingGlobe({
     bodyMaterials.forEach((mat) => {
       mat.opacity = PEWTER.opacity * fade;
     });
-    textRing.lineMat.opacity = fade;
+    textRing.lineMat.opacity = TEXT_RING.opacity * fade;
 
     const drag = dragRef.current;
     if (drag.dragging) {
