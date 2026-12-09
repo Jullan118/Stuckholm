@@ -296,10 +296,10 @@ html.hero-light .home-ink {
   z-index: 10;
   top: 0;
   bottom: 0;
-  /* Like the drawing's lines: 1px, black, centred on its x. */
+  /* Like the wall's cracks in the drawing: 1px, black at 60 %, centred on its x. */
   width: 1px;
   transform: translateX(-50%);
-  background: #000;
+  background: rgba(0, 0, 0, 0.6);
   pointer-events: none;
 }
 /* Wider screens: the drawn cracks come first, the straight line carries on
