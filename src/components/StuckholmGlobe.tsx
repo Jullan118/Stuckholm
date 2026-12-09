@@ -361,7 +361,7 @@ const PEWTER = {
   opacity: 1, // solid metal (was 10 % see-through)
 };
 // Resting tilt, on top of the sideways lean.
-const GLOBE_BASE_PITCH = -THREE.MathUtils.degToRad(3); // leans 3 degrees back (negative = back, as Julia sees it)
+const GLOBE_BASE_PITCH = -THREE.MathUtils.degToRad(8); // leans 8 degrees back (negative = back, as Julia sees it)
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
 // The globe and its letter ring share one drag group, so the ring turns with
