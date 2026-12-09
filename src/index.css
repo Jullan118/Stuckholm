@@ -375,3 +375,9 @@ html.hero-light .home-ink {
   .house-crop { aspect-ratio: var(--full-aspect); overflow-x: visible; }
   .house-crop-inner { width: 100%; margin-left: 0; }
 }
+
+/* The small crown in the shop header's top right corner (see HouseHeader). */
+.house-crown { left: var(--crown-left-phone); }
+@media (min-width: 640px) {
+  .house-crown { left: var(--crown-left); }
+}

@@ -10,6 +10,7 @@ import debtSvg from "@/assets/house6/debt.svg?raw";
 import { CATEGORIES, FIRSTHAND_HANDLE } from "@/lib/categories";
 import { hasFilter as collectionHasFilter, parseSort, sortOptions, withSort, type SortKey } from "@/lib/sortProducts";
 import { useCart } from "@/lib/cart";
+import { TowerGlobe } from "@/components/StuckholmGlobe";
 
 // The shop header (every page except home), from Julia's drawing of 9 Dec
 // (nytthusoså.svg): the castle with its tall tower, bare trees, hills and a
@@ -61,6 +62,9 @@ const PORTALS: Portal[] = [
 
 // The crowns on top of the tower: the way home.
 const HOME_BOX = { x: 500, y: 30, w: 70, h: 150 };
+
+// The small crown in the top right corner (drawing units): also goes home.
+const CROWN_BOX = { x: 1720, y: 10, size: 170 };
 
 // Phones: the part of the drawing that shows, around the whole castle.
 const MOBILE_CROP = { x: 395, w: 1035 };
@@ -171,6 +175,26 @@ export function HouseHeader({ pathname }: { pathname: string }) {
           className="absolute block"
           style={{ left: pctX(HOME_BOX.x), top: pctY(HOME_BOX.y), width: pctX(HOME_BOX.w), height: pctH(HOME_BOX.h) }}
         />
+
+        {/* The small crown, top right: home. */}
+        <Link
+          to="/"
+          aria-label="Stuck in Stuckholm, home"
+          className="house-crown absolute block"
+          style={
+            {
+              // Phones show only the middle of the drawing, so there the
+              // crown sits in the top right corner of what shows.
+              "--crown-left": pctX(CROWN_BOX.x),
+              "--crown-left-phone": pctX(MOBILE_CROP.x + MOBILE_CROP.w - CROWN_BOX.size - 10),
+              top: pctY(CROWN_BOX.y),
+              width: pctX(CROWN_BOX.size),
+              height: pctH(CROWN_BOX.size),
+            } as React.CSSProperties
+          }
+        >
+          <TowerGlobe />
+        </Link>
 
         {/* The portals. */}
         {PORTALS.map((p) => {

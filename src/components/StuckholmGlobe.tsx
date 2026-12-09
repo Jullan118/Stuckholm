@@ -200,7 +200,8 @@ export function createCrownScene(
   globeScene: THREE.Object3D,
   crownScene: THREE.Object3D,
   metal = false,
-  ownText = false // the crown file brings its own text: drop the old letter ring
+  ownText = false, // the crown file brings its own text: drop the old letter ring
+  dropLetters = ownText // drop the old letter ring (also without own text)
 ) {
   const parts = createBlobFromModel(globeScene);
   const { blob, letters } = parts;
@@ -214,7 +215,7 @@ export function createCrownScene(
   letters.updateMatrixWorld(true);
   const oldRing = new THREE.Box3().setFromObject(letters);
   letters.children
-    .filter((child) => ownText || child.name.replace(/ /g, "_").startsWith("Handskiss_versal"))
+    .filter((child) => dropLetters || child.name.replace(/ /g, "_").startsWith("Handskiss_versal"))
     .forEach((child) => letters.remove(child));
 
   const crown = crownScene.clone(true);
@@ -1224,12 +1225,18 @@ function TowerGlobeModel() {
   const crownGltf = useGLTF(CROWN_MODEL_URL);
   const { gl } = useThree();
   const { blob, letters } = React.useMemo(() => {
-    const parts = createCrownScene(gltf.scene, crownGltf.scene, true);
-    // The letter ring is drawn in white for the dark sky on the home page;
-    // on the white shop pages it would vanish, so it gets the ink colour.
-    parts.letters.traverse((child) => {
-      const line = child as THREE.LineSegments;
-      if (line.isLineSegments) (line.material as THREE.LineBasicMaterial).color.set(INK);
+    // No letter ring (like the home page), and pewter like the home crown.
+    const parts = createCrownScene(gltf.scene, crownGltf.scene, true, false, true);
+    parts.blob.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      mat.color.set(PEWTER.color);
+      mat.metalness = PEWTER.metalness;
+      mat.roughness = PEWTER.roughness;
+      mat.envMapIntensity = PEWTER.envIntensity;
+      mat.transparent = false;
+      mat.opacity = 1;
     });
     return parts;
   }, [gltf.scene, crownGltf.scene]);
