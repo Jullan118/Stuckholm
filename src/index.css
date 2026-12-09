@@ -296,25 +296,37 @@ html.hero-light .home-ink {
   z-index: 10;
   top: 0;
   bottom: 0;
-  /* Same as the strip's lines: 1px, black at 20%, centred on its x. */
+  /* Like the drawing's lines: 1px, black, centred on its x. */
   width: 1px;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.2);
+  background: #000;
   pointer-events: none;
+}
+/* Wider screens: the drawn cracks come first, the straight line carries on
+   from where each crack ends. */
+@media (min-width: 768px) {
+  .grid-continue-line { top: var(--line-start, 0); }
+}
+.grid-cracks { z-index: 10; }
+.grid-cracks svg { display: block; width: 100%; height: auto; }
+.grid-cracks path,
+.grid-cracks line,
+.grid-cracks polygon {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1px !important;
 }
 .products-on-grid {
   display: grid;
-  padding-left: 1.083%;
-  padding-right: 1.138%;
-  /* Column widths follow the column lines in Julia's grid drawing (the
-     header, 8 Dec), so the lines run straight on from the floor: 1.08, 50.18
-     and 98.86% (phones); 1.08, 26.36, 50.18, 74.16 and 98.86% (wider). */
-  grid-template-columns: 49.097fr 48.683fr;
+  /* Columns between the wall's cracks in the header drawing (9 Dec): at
+     23, 945 and 1866 of 1908.95 (phones); 23, 483, 945, 1405, 1866 (wider). */
+  padding-left: 1.205%;
+  padding-right: 2.248%;
+  grid-template-columns: 922fr 921fr;
   row-gap: 0;
 }
 @media (min-width: 768px) {
   .products-on-grid {
-    grid-template-columns: 25.274fr 23.823fr 23.977fr 24.706fr;
+    grid-template-columns: 460fr 462fr 460fr 461fr;
     row-gap: 0;
   }
 }
@@ -324,12 +336,11 @@ html.hero-light .home-ink {
    picture box is as wide as the narrowest column instead, centred in its
    cell. */
 .products-on-grid .grid-pic { margin-left: auto; margin-right: auto; width: 100%; }
-.products-on-grid > :nth-child(2n+1) .grid-pic { width: 99.16%; } /* 48.683 / 49.097 */
+.products-on-grid > :nth-child(2n+1) .grid-pic { width: 99.89%; } /* 921 / 922 */
 @media (min-width: 768px) {
   .products-on-grid > :nth-child(n) .grid-pic { width: 100%; }
-  .products-on-grid > :nth-child(4n+1) .grid-pic { width: 94.26%; } /* 23.823 / 25.274 */
-  .products-on-grid > :nth-child(4n+3) .grid-pic { width: 99.36%; } /* 23.823 / 23.977 */
-  .products-on-grid > :nth-child(4n+4) .grid-pic { width: 96.43%; } /* 23.823 / 24.706 */
+  .products-on-grid > :nth-child(4n+2) .grid-pic { width: 99.57%; } /* 460 / 462 */
+  .products-on-grid > :nth-child(4n+4) .grid-pic { width: 99.78%; } /* 460 / 461 */
 }
 
 /* Faint stars that drift a little and twinkle (DriftingStars). */

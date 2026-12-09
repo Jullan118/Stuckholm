@@ -2,6 +2,8 @@ import { Link, useLocation } from "react-router-dom";
 import type { ShopProduct } from "@/lib/shopProducts";
 import { isSoldOut } from "@/lib/commerce";
 import { SaleLabel, SalePrice } from "@/components/SalePrice";
+import { DRAWING_W } from "@/components/HouseHeader";
+import cracksSvg from "@/assets/house6/cracks.svg?raw";
 
 // Grid of product images: two across on phones, four on wider screens.
 // Under each image, on separate lines: name, colour and price. The colour
@@ -9,28 +11,44 @@ import { SaleLabel, SalePrice } from "@/components/SalePrice";
 // there is no such tag.
 // Sold-out items get a "Sold out" tag centred near the bottom of the image.
 //
-// The columns sit between the header grid's lines, continued straight down
-// the page: every other line of the grid drawing meets the bottom edge at
-// these points (percent of the width), so four columns fit exactly between
-// them (two on phones, using every fourth line).
-// Exactly the strip's long dividers in the header grid (x in grid units,
-// out of the grid's width 1880.34), as % of the width.
-const GRID_W = 1880.34;
-const pct = (x: number) => (x / GRID_W) * 100;
-const LINES_WIDE = [20.36, 495.6, 943.55, 1394.4, 1858.95].map(pct);
-const LINES_NARROW = [20.36, 943.55, 1858.95].map(pct);
+// The columns sit between the cracks of the stone wall in the header drawing
+// (Julia's drawing of 9 Dec), which run on down the page. The drawing's own
+// cracks are drawn first (wider screens; DRAWING_LOWER is the part of the
+// drawing below the wall), and a straight line carries each one on from
+// where it ends. Phones get two columns and plain lines only.
+// x of each crack at its lower end, and where it ends (drawing units).
+const W = DRAWING_W;
+const WALL_BOTTOM = 965; // where the header stops
+const CRACKS = [
+  { x: 23, end: 1129 },
+  { x: 483, end: 1240 },
+  { x: 945, end: 1241 },
+  { x: 1405, end: 1241 },
+  { x: 1866, end: 1081 },
+];
+const pct = (x: number) => (x / W) * 100;
+const NARROW = [23, 945, 1866];
+// How far down the page (as vw, since the drawing scales with the width)
+// each straight line starts on wider screens.
+const startVw = (end: number) => ((end - WALL_BOTTOM) / W) * 100;
 
 export function ProductGrid({ products }: { products: ShopProduct[] }) {
   // Products open as a panel over this list (see ProductPanel).
   const location = useLocation();
   return (
     <div className="relative w-full">
-      {LINES_WIDE.map((x) => (
+      {/* The wall's cracks, as drawn, under the header (wider screens). */}
+      <div
+        aria-hidden="true"
+        className="grid-cracks hidden md:block absolute left-0 top-0 w-full pointer-events-none"
+        dangerouslySetInnerHTML={{ __html: cracksSvg }}
+      />
+      {CRACKS.map((c) => (
         <span
-          key={x}
+          key={c.x}
           aria-hidden="true"
-          className={`grid-continue-line ${LINES_NARROW.includes(x) ? "" : "hidden md:block"}`}
-          style={{ left: `${x}%` }}
+          className={`grid-continue-line ${NARROW.includes(c.x) ? "" : "hidden md:block"}`}
+          style={{ left: `${pct(c.x)}%`, ["--line-start" as string]: `${startVw(c.end)}vw` }}
         />
       ))}
       <div className="products-on-grid">
