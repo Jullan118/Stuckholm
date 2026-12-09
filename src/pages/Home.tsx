@@ -77,8 +77,7 @@ export function Home() {
       setProgress(next);
       // Once the background has turned mostly white, the header and corners
       // switch from white to black (see .home-ink in index.css).
-      // The sky is white from the start now, so they are always black.
-      document.documentElement.classList.toggle("hero-light", true);
+      document.documentElement.classList.toggle("hero-light", next > 0.5);
     }
 
     handleScroll();
@@ -98,7 +97,7 @@ export function Home() {
         className="relative w-full"
         style={{ height: `${100 + SPIN_AWAY_VH}vh` }}
       >
-        <div className="sticky top-0 left-0 w-full h-[100svh] overflow-hidden bg-white">
+        <div className="sticky top-0 left-0 w-full h-[100svh] overflow-hidden bg-[#04050c]">
           {/* Clicking the globe is the way in to the shop (replaces the old
               "Enter" link in the top left corner). */}
           <StuckholmGlobe
