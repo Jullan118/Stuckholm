@@ -302,9 +302,56 @@ const LEAN_START = 0;
 const CROWN_LIFT = 12;
 // The text that circles the crown: white outlines like on aquam3ss.com/no1.
 // scale 1 = as big as the text is in Julia's crown file.
+// Moves every letter of a ring of text outward by `amount` of its distance
+// from the ring's centre (0.15 = 15 % further out), without resizing it.
+function spreadLetters(source: THREE.BufferGeometry, amount: number) {
+  const geo = source.clone();
+  const src = geo.getAttribute("position");
+  const pos = new THREE.BufferAttribute(new Float32Array(src.count * 3), 3);
+  for (let i = 0; i < src.count; i++) pos.setXYZ(i, src.getX(i), src.getY(i), src.getZ(i));
+  geo.setAttribute("position", pos);
+  // Group the vertices into connected pieces (union-find over the triangles).
+  const parent = new Int32Array(pos.count).map((_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+    return i;
+  };
+  const index = geo.getIndex();
+  if (index) {
+    for (let t = 0; t < index.count; t += 3) {
+      const a = find(index.getX(t));
+      parent[find(index.getX(t + 1))] = a;
+      parent[find(index.getX(t + 2))] = a;
+    }
+  }
+  geo.computeBoundingBox();
+  const centre = geo.boundingBox!.getCenter(new THREE.Vector3());
+  const sum = new Map<number, [number, number, number]>();
+  for (let i = 0; i < pos.count; i++) {
+    const r = find(i);
+    const s = sum.get(r) ?? [0, 0, 0];
+    s[0] += pos.getX(i);
+    s[1] += pos.getZ(i);
+    s[2] += 1;
+    sum.set(r, s);
+  }
+  const shift = new Map<number, [number, number]>();
+  sum.forEach(([x, z, n], r) => {
+    shift.set(r, [(x / n - centre.x) * amount, (z / n - centre.z) * amount]);
+  });
+  for (let i = 0; i < pos.count; i++) {
+    const [dx, dz] = shift.get(find(i))!;
+    pos.setX(i, pos.getX(i) + dx);
+    pos.setZ(i, pos.getZ(i) + dz);
+  }
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 // heightOnCrown: where the ring's middle sits, 0 = crown's bottom, 1 = top.
 // opacity 0.9 = 10 % see-through; heightOnCrown 0.171 = about 8 px above 0.15 on a laptop screen.
-const TEXT_RING = { scale: 0.765, heightOnCrown: 0.171, opacity: 0.9 }; // scale 0.765 = 10 % smaller than 0.85
+const TEXT_RING = { scale: 0.765, heightOnCrown: 0.171, opacity: 0.9, spread: 0.15 }; // scale 0.765 = 10 % smaller than 0.85
 // The home crown's material: pewter (tenn).
 const PEWTER = {
   color: "#a3a5a7", // soft, slightly warm grey
@@ -390,6 +437,9 @@ function DriftingGlobe({
     // Centred on the crown's lower band: a little up from the crown's bottom.
     const ringY = crownBox.min.y + (crownBox.max.y - crownBox.min.y) * TEXT_RING.heightOnCrown;
     holder.position.set(oldCentre.x, ringY, oldCentre.z).sub(centre.multiplyScalar(k));
+    // More space between the letters: each letter (a connected piece of the
+    // mesh) moves straight out from the ring's centre, keeping its own size.
+    mesh.geometry = spreadLetters(mesh.geometry, TEXT_RING.spread);
     // Outline only.
     mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 20), lineMat));
     mesh.material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
