@@ -765,12 +765,16 @@ function DriftingGlobe({
         opacity: { value: 0 },
         uTime: { value: 0 },
         uBlue: { value: GLITCH_STYLE === "blue" ? 1 : 0 },
+        uPhase: { value: 0 },
+        uRes: { value: new THREE.Vector2(1, 1) },
       },
       vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
         uniform sampler2D map; uniform float opacity; uniform float uTime; uniform float uBlue;
+        uniform float uPhase; uniform vec2 uRes;
         varying vec2 vUv;
-        float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        ${GLITCH_GLSL}
+        float h(vec2 p) { return gh(p); }
         void main() {
           if (opacity <= 0.0) discard;
           vec2 uv = vUv;
@@ -785,14 +789,22 @@ function DriftingGlobe({
           float lum = tex.r;
           if (uBlue < 0.5) { gl_FragColor = vec4(vec3(lum), 1.0); return; }
           vec2 px = gl_FragCoord.xy;
+          float st = gState(uPhase);
+          float k = gStepT(uPhase);
+          // Coming in, and torn: he shows only inside the torn pieces.
+          if (st < 0.5 && gTorn(px, uRes, f, 0.3 + 1.6 * k) < 0.5) discard;
+          if (st > 2.5 && gTorn(px, uRes, f, 1.0) < 0.5) discard;
           // Pixel-fault blocks: a few dropped out, a few dark, a few bright.
           float rowH = 6.0 + 12.0 * h(vec2(floor(px.y / 18.0), f));
           float brow = floor(px.y / rowH);
           float cellW = 20.0 + 70.0 * h(vec2(brow, f + 5.0));
           float r = h(vec2(floor(px.x / cellW), brow) + f * 7.0);
           if (r > 0.965) discard;
-          vec3 navy = vec3(0.04, 0.1, 0.3);
-          vec3 pale = vec3(0.68, 0.9, 1.0);
+          // Bright look: pale cyan and navy. Grid look: dimmer, greyer blues
+          // with the same fine grid as the band behind him.
+          bool grid = st > 1.5 && st < 2.5;
+          vec3 navy = grid ? vec3(0.02, 0.05, 0.12) : vec3(0.04, 0.1, 0.3);
+          vec3 pale = grid ? vec3(0.5, 0.64, 0.86) : vec3(0.68, 0.9, 1.0);
           vec3 c = mix(navy, pale, lum);
           // Red and blue split edges where the drawing changes from light to dark.
           float lumR = texture2D(map, uv + vec2(0.008, 0.0)).r;
@@ -804,6 +816,8 @@ function DriftingGlobe({
           // Grain and scan lines, like the rest of the picture.
           c *= 0.85 + 0.3 * h(floor(px / vec2(4.0, 2.0)) + f * 13.0);
           c *= mod(px.y, 3.0) < 1.0 ? 0.72 : 1.0;
+          if (grid && (mod(px.x, 5.0) < 1.0 || mod(px.y, 5.0) < 1.0)) c *= 0.62;
+          if (st < 0.5 || st > 2.5) c *= 0.8;
           gl_FragColor = vec4(c, 1.0);
         }`,
       side: THREE.DoubleSide,
@@ -857,6 +871,8 @@ function DriftingGlobe({
     // The face shows only during the glitch (and flickers with it).
     const gp = glitchPhase(state.clock.elapsedTime);
     face.material.uniforms.uTime.value = state.clock.elapsedTime;
+    face.material.uniforms.uPhase.value = Math.max(glitchPhase(state.clock.elapsedTime), 0);
+    face.material.uniforms.uRes.value.set(state.gl.domElement.width, state.gl.domElement.height);
     face.material.uniforms.opacity.value =
       fade > 0.4 && (GLITCH_STYLE === "blue" ? gp >= 0 : gp >= 0.08 && glitchFlicker(state.clock.elapsedTime) > 0) ? 1 : 0;
     // The blue glitch (CSS on the page around the scene) starts on the same
@@ -1195,6 +1211,93 @@ function crossGeometry() {
 // The glitch's TV static: black and white grain over the whole screen,
 // fresh every frame, with a few brighter bands rolling down, like an old TV
 // with no signal. Drawn over the sky but under the crown and the face.
+// The blue glitch's picture, shared by the background (TvStatic) and S:t
+// Erik's face, so they always change together (Julia's references of 10 Dec).
+// It comes in from the side, then flicks fast between three looks:
+//   0 "enter": black, with torn blue signal pieces streaming in from the
+//     right edge (growing as it comes in);
+//   1 "bright": bright blue blocky fault with a cyan band across the middle;
+//   2 "grid": dark navy with a pale blue band of fine pixel grid in the
+//     middle, broken by dark blocks;
+//   3 "torn": black with torn pieces along the right side.
+// GLITCH_SEQUENCE is the order, each step an equal share of the glitch.
+const GLITCH_SEQUENCE = [0, 1, 2, 1, 3, 2, 1];
+const GLITCH_GLSL = `
+  float gh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float gvn(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y);
+  }
+  const float G_STEPS = ${GLITCH_SEQUENCE.length.toFixed(1)};
+  float gState(float phase) {
+    float i = floor(clamp(phase, 0.0, 0.9999) * G_STEPS);
+    ${GLITCH_SEQUENCE.map((v, i) => `if (i < ${(i + 0.5).toFixed(1)}) return ${v.toFixed(1)};`).join(" ")}
+    return 1.0;
+  }
+  // How far into its own step the glitch is (0-1).
+  float gStepT(float phase) { return fract(clamp(phase, 0.0, 0.9999) * G_STEPS); }
+  // Torn signal pieces from the right edge: 1 where a piece is.
+  float gTorn(vec2 px, vec2 res, float f, float grow) {
+    float rowH = 4.0 + 10.0 * gh(vec2(floor(px.y / 16.0), f + 2.0));
+    float row = floor(px.y / rowH);
+    if (gh(vec2(row, f + 9.0)) > 0.45) return 0.0;
+    float len = (0.06 + 0.55 * pow(gh(vec2(row, f + 4.0)), 2.0)) * grow;
+    float x = 1.0 - px.x / res.x;
+    // Pieces start a little in from the edge sometimes, and have gaps.
+    float start = 0.03 * gh(vec2(row, f + 6.0));
+    float gap = step(0.25, gh(vec2(floor(px.x / 23.0), row + f)));
+    return step(start, x) * step(x, start + len) * gap;
+  }
+  vec3 gBright(vec2 px, vec2 res, float f, float t) {
+    vec2 uv = px / res;
+    float cloud = gvn(px / 220.0 + vec2(f * 0.37, f * 0.11)) * 0.6 + gvn(px / 90.0 - f * 0.23) * 0.4;
+    float grain = gh(floor(px / vec2(4.0, 2.0)) + f * 13.0);
+    vec3 dark = vec3(0.06, 0.14, 0.36);
+    vec3 base = vec3(0.24, 0.45, 0.88);
+    vec3 light = vec3(0.62, 0.86, 1.0);
+    vec3 cyan = vec3(0.65, 1.0, 1.0);
+    vec3 c = mix(dark, base, smoothstep(0.15, 0.75, cloud));
+    c = mix(c, light, grain * 0.35 * cloud);
+    float by = 0.5 + 0.05 * sin(t * 3.1) + 0.02 * (gh(vec2(f, 3.0)) - 0.5);
+    float band = exp(-pow((uv.y - by) / 0.1, 2.0)) * (0.55 + 0.45 * gvn(vec2(px.x / 260.0 + f, 1.0)));
+    c = mix(c, cyan, band * (0.55 + 0.35 * grain));
+    float rowH = 8.0 + 14.0 * gh(vec2(floor(px.y / 22.0), f));
+    float row = floor(px.y / rowH);
+    float cellW = 30.0 + 110.0 * gh(vec2(row, f + 5.0));
+    float r = gh(vec2(floor((px.x + 57.0 * gh(vec2(row, f))) / cellW), row) + f * 7.0);
+    if (r > 0.93) c = mix(c, dark * 0.5, 0.8);
+    else if (r < 0.04) c = mix(c, light, 0.7);
+    else if (r < 0.08) c = mix(c, base * 1.15, 0.6);
+    c *= mod(px.y, 3.0) < 1.0 ? 0.72 : 1.0;
+    c *= 1.0 - 0.35 * smoothstep(0.55, 1.0, uv.x) - 0.25 * pow(abs(uv.y - 0.5) * 2.0, 3.0);
+    return c;
+  }
+  vec3 gGrid(vec2 px, vec2 res, float f) {
+    vec2 uv = px / res;
+    vec3 navy = vec3(0.02, 0.05, 0.11);
+    vec3 pale = vec3(0.3, 0.45, 0.7);
+    // A soft band through the middle, a little ragged at its edges.
+    float edge = 0.04 * (gvn(vec2(px.x / 60.0, f)) - 0.5);
+    float band = smoothstep(0.26 + edge, 0.36 + edge, uv.y) * (1.0 - smoothstep(0.66 - edge, 0.78 - edge, uv.y));
+    vec3 c = mix(navy, pale * (0.75 + 0.35 * gvn(px / 140.0 + f)), band);
+    // Fine pixel grid: dark lines every 5 px each way.
+    if (mod(px.x, 5.0) < 1.0 || mod(px.y, 5.0) < 1.0) c *= 0.62;
+    // Dark blocks breaking the band.
+    float rowH = 10.0 + 18.0 * gh(vec2(floor(px.y / 28.0), f + 1.0));
+    float row = floor(px.y / rowH);
+    float cellW = 40.0 + 140.0 * gh(vec2(row, f + 8.0));
+    float r = gh(vec2(floor((px.x + 31.0 * gh(vec2(row, f))) / cellW), row) + f * 5.0);
+    if (r > 0.82) c = mix(c, navy * 1.6, 0.85);
+    else if (r < 0.05) c *= 1.35;
+    c *= 0.85 + 0.25 * gh(floor(px / vec2(3.0, 1.0)) + f * 3.0);
+    c *= mod(px.y, 2.0) < 1.0 ? 0.8 : 1.0;
+    return c;
+  }
+  vec3 gTornColor(vec2 px, vec2 res, float f, float t) {
+    return gBright(px, res, f, t) * 0.75;
+  }
+`;
+
 function TvStatic({ progress, look }: { progress: number; look: "blue" | "static" }) {
   const progressRef = React.useRef(progress);
   React.useEffect(() => {
@@ -1203,7 +1306,7 @@ function TvStatic({ progress, look }: { progress: number; look: "blue" | "static
   const material = React.useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
+        uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uPhase: { value: 0 } },
         vertexShader: `void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: `
           uniform float uTime; uniform float uOpacity; uniform vec2 uRes;
@@ -1212,40 +1315,20 @@ function TvStatic({ progress, look }: { progress: number; look: "blue" | "static
             vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
             return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
           }
+          uniform float uPhase;
+          ${GLITCH_GLSL}
           vec3 blueFault() {
             vec2 px = gl_FragCoord.xy;
-            vec2 uv = px / uRes;
-            // The picture jumps to a new state about 16 times a second.
             float f = floor(uTime * 16.0);
-            // Big soft light and dark clouds, drifting.
-            float cloud = vn(px / 220.0 + vec2(f * 0.37, f * 0.11)) * 0.6 + vn(px / 90.0 - f * 0.23) * 0.4;
-            // Fine grain stretched sideways (4 x 2 px).
-            float grain = h(floor(px / vec2(4.0, 2.0)) + f * 13.0);
-            vec3 dark = vec3(0.06, 0.14, 0.36);
-            vec3 base = vec3(0.24, 0.45, 0.88);
-            vec3 light = vec3(0.62, 0.86, 1.0);
-            vec3 cyan = vec3(0.65, 1.0, 1.0);
-            vec3 c = mix(dark, base, smoothstep(0.15, 0.75, cloud));
-            c = mix(c, light, grain * 0.35 * cloud);
-            // A bright cyan band across the middle, wavering.
-            float by = 0.5 + 0.05 * sin(uTime * 3.1) + 0.02 * (h(vec2(f, 3.0)) - 0.5);
-            float band = exp(-pow((uv.y - by) / 0.1, 2.0)) * (0.55 + 0.45 * vn(vec2(px.x / 260.0 + f, 1.0)));
-            c = mix(c, cyan, band * (0.55 + 0.35 * grain));
-            // Blocky pixel faults: rows of random height, cut into pieces of
-            // random width; a few pieces dark, a few bright.
-            float rowH = 8.0 + 14.0 * h(vec2(floor(px.y / 22.0), f));
-            float row = floor(px.y / rowH);
-            float cellW = 30.0 + 110.0 * h(vec2(row, f + 5.0));
-            vec2 cell = vec2(floor((px.x + 57.0 * h(vec2(row, f))) / cellW), row);
-            float r = h(cell + f * 7.0);
-            if (r > 0.93) c = mix(c, dark * 0.5, 0.8);
-            else if (r < 0.04) c = mix(c, light, 0.7);
-            else if (r < 0.08) c = mix(c, base * 1.15, 0.6);
-            // Fine scan lines.
-            c *= mod(px.y, 3.0) < 1.0 ? 0.72 : 1.0;
-            // Darker towards the edges and the right side.
-            c *= 1.0 - 0.35 * smoothstep(0.55, 1.0, uv.x) - 0.25 * pow(abs(uv.y - 0.5) * 2.0, 3.0);
-            return c;
+            float st = gState(uPhase);
+            float k = gStepT(uPhase);
+            if (st < 0.5) {
+              // Coming in from the side: the pieces grow in from the right.
+              return gTorn(px, uRes, f, 0.3 + 1.6 * k) > 0.5 ? gTornColor(px, uRes, f, uTime) : vec3(0.0);
+            }
+            if (st < 1.5) return gBright(px, uRes, f, uTime);
+            if (st < 2.5) return gGrid(px, uRes, f);
+            return gTorn(px, uRes, f, 1.0) > 0.5 ? gTornColor(px, uRes, f, uTime) : vec3(0.0);
           }
           void main() {
             if (${look === "blue" ? "true" : "false"}) { gl_FragColor = vec4(blueFault(), uOpacity); return; }
@@ -1272,6 +1355,7 @@ function TvStatic({ progress, look }: { progress: number; look: "blue" | "static
     const gp = glitchPhase(t);
     const fade = 1 - THREE.MathUtils.clamp(progressRef.current, 0, 1);
     material.uniforms.uTime.value = t;
+    material.uniforms.uPhase.value = Math.max(gp, 0);
     material.uniforms.uOpacity.value = gp >= 0 && fade > 0.4 ? (look === "blue" ? 1 : glitchFlicker(t)) : 0;
     material.uniforms.uRes.value.set(state.gl.domElement.width, state.gl.domElement.height);
   });
