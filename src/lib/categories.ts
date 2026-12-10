@@ -17,6 +17,9 @@ export type Category = {
   label: string;
   handle: string;
   children?: SubCategory[];
+  // Phones: how many sub-categories go on the first row (the rest on the
+  // next). Without it they simply wrap.
+  phoneFirstRow?: number;
 };
 
 export const CONSUME_HANDLE = "all"; // Shopify's built-in "all products" collection
@@ -51,6 +54,9 @@ export const CATEGORIES: Category[] = [
   {
     label: "2ndhand",
     handle: "2nd-all", // /collections/2ndhand redirects here (App.tsx)
+    // Phones: All, Tops, Bottoms, Dresses, Accessories, The rest on row 1,
+    // the other four on row 2 (Julia, 10 Dec).
+    phoneFirstRow: 6,
     children: [
       // Placed stone by stone after Julia's sketch of 10 Dec. The wall has
       // 8 stones per course; stones 4–5 stay empty, and the first stone of

@@ -8,6 +8,7 @@ import artistSvg from "@/assets/house6/artist.svg?raw";
 import uc1Svg from "@/assets/house6/uc1.svg?raw";
 import uc2Svg from "@/assets/house6/uc2.svg?raw";
 import debtSvg from "@/assets/house6/debt.svg?raw";
+import exhibitSvg from "@/assets/house6/exhibit.svg?raw";
 import { CATEGORIES, FIRSTHAND_HANDLE } from "@/lib/categories";
 import { hasFilter as collectionHasFilter, parseSort, sortOptions, withSort, type SortKey } from "@/lib/sortProducts";
 import { useCart } from "@/lib/cart";
@@ -67,6 +68,11 @@ const PORTALS: Portal[] = [
   { key: "uc2", label: "Under construction", svg: uc2Svg, x: 1197, y: 535, w: 87, h: 210, construction: true },
   { key: "debt", label: "Settle your debt (cart)", svg: debtSvg, x: 1285, y: 590, w: 101, h: 155, cart: true },
 ];
+
+// The "Exhibit" sign (Julia's drawing of 10 Dec), out on the grass left of
+// the tower, where her sketch puts it; opens the Exhibit page. Drawing
+// units, like the portals. Outside the phone crop, so wider screens only.
+const EXHIBIT_SIGN = { x: 276, y: 601, w: 115.42, h: 94.13 };
 
 // The crowns on top of the tower: the way home.
 const HOME_BOX = { x: 500, y: 30, w: 70, h: 150 };
@@ -176,9 +182,9 @@ export function HouseHeader({ pathname }: { pathname: string }) {
 
   return (
     <>
-    {/* The whole drawing sits 15 px down from the top of the page, for more
+    {/* The whole drawing sits 30 px down from the top of the page, for more
         open sky above it (the corner crown stays where it is). */}
-    <header className="house-header relative z-20 w-full select-none pt-[15px]">
+    <header className="house-header relative z-20 w-full select-none pt-[30px]">
       {/* On phones the view is cropped in around the castle (MOBILE_CROP), so
           the portals are big enough to see and tap; on wider screens the
           whole drawing shows. */}
@@ -222,11 +228,22 @@ export function HouseHeader({ pathname }: { pathname: string }) {
               "--crown-h": pctH(CROWN_BOX.size),
               "--crown-w-phone": pctX(CROWN_BOX.size * CROWN_PHONE.scale),
               "--crown-h-phone": pctH(CROWN_BOX.size * CROWN_PHONE.scale),
-              top: `calc(${pctY(CROWN_BOX.y)} - 15px)`,
+              top: `calc(${pctY(CROWN_BOX.y)} - 30px)`,
             } as React.CSSProperties
           }
         >
           <TowerGlobe />
+        </Link>
+
+        {/* The Exhibit sign: grows a little on hover, like the portals. */}
+        <Link
+          to="/exhibit"
+          aria-label="Exhibit"
+          aria-current={pathname === "/exhibit" ? "page" : undefined}
+          className={`house-portal absolute block origin-bottom transition-transform duration-300 ease-out hover:scale-110 focus-visible:scale-110 hover:z-30 outline-none ${pathname === "/exhibit" ? "scale-110 z-30" : ""}`}
+          style={{ left: pctX(EXHIBIT_SIGN.x), top: pctY(EXHIBIT_SIGN.y), width: pctX(EXHIBIT_SIGN.w), height: pctH(EXHIBIT_SIGN.h) }}
+        >
+          <Svg markup={exhibitSvg} className="house-portal-art" />
         </Link>
 
         {/* The portals. */}
@@ -338,28 +355,38 @@ export function HouseHeader({ pathname }: { pathname: string }) {
       </div>
     </header>
 
-    {/* Phones: the sub-categories in a row under the house. */}
+    {/* Phones: the sub-categories in rows under the house, from the left.
+        A category can say how many go on the first row (phoneFirstRow). */}
     {subs.length > 0 && (
-      <nav className="sm:hidden relative z-20 w-full flex flex-wrap justify-start gap-x-5 gap-y-2 px-4 pt-3 pb-4">
-        {subs.map((child) => {
-          const active = routeHandle === child.handle;
-          return (
-            <Link
-              key={child.handle}
-              to={`/collections/${child.handle}${keepSort}`}
-              aria-current={active ? "page" : undefined}
-              className={`font-cormorant text-black label-size leading-none ${active ? "underline underline-offset-4" : ""}`}
-            >
-              {child.label}
-            </Link>
-          );
-        })}
+      <nav className="sm:hidden relative z-20 w-full flex flex-col items-start gap-y-2 px-4 pt-3 pb-4">
+        {(currentCategory?.phoneFirstRow
+          ? [subs.slice(0, currentCategory.phoneFirstRow), subs.slice(currentCategory.phoneFirstRow)]
+          : [subs]
+        )
+          .filter((row) => row.length > 0)
+          .map((row, r) => (
+            <div key={r} className="w-full flex flex-wrap justify-start gap-x-3 gap-y-2">
+              {row.map((child) => {
+                const active = routeHandle === child.handle;
+                return (
+                  <Link
+                    key={child.handle}
+                    to={`/collections/${child.handle}${keepSort}`}
+                    aria-current={active ? "page" : undefined}
+                    className={`font-cormorant text-black label-size leading-none whitespace-nowrap ${active ? "underline underline-offset-4" : ""}`}
+                  >
+                    {child.label}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         {hasFilter && routeHandle && (
           <SortMenu
             handle={routeHandle}
             sort={sort}
             onChange={setSort}
-            className="basis-full text-left font-cormorant text-black label-size leading-none pt-1"
+            className="text-left font-cormorant text-black label-size leading-none pt-1"
           />
         )}
       </nav>

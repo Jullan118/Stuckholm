@@ -22,6 +22,7 @@ import { Trash } from "@/pages/Trash";
 import { TrashProduct } from "@/pages/TrashProduct";
 import { Consume } from "@/pages/Consume";
 import { Castle } from "@/pages/Castle";
+import { Exhibit } from "@/pages/Exhibit";
 import { ProductPanel } from "@/components/ProductPanel";
 
 function App() {
@@ -54,6 +55,8 @@ function Shell() {
           {/* The way in from home (click the crown): only the castle and its
               surroundings, no portal open and no products (see SiteHeader). */}
           <Route path="/castle" element={<Castle />} />
+          {/* Opened from the Exhibit sign in the header; content to come. */}
+          <Route path="/exhibit" element={<Exhibit />} />
           <Route path="/consume" element={<Navigate to="/collections/1sthand" replace />} />
           {/* The 2nd hand portal's page is the "All" collection of 2nd hand. */}
           {/* The shop's entrance and the old apparel page are the 1st hand collection. */}
