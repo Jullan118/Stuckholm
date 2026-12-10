@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Float, useGLTF } from "@react-three/drei";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
+import sterikFaceSvg from "@/assets/sterik-face.svg?raw";
 
 // The blob is a Rhino/Grasshopper export (blobben.glb). It is re-centred and
 // re-scaled in code, so the file's own units don't matter.
@@ -316,6 +317,27 @@ const CROWN_LIFT = 9; // 1.5 units = about 1 % of the screen height (was 16.5, t
 // Turned off (9 Dec): the crown now has "Stuck in Stockholm" engraved on its
 // band. Set to true to bring the ring back as it was.
 const SHOW_TEXT_RING = false;
+
+// The glitch on the home page ("myrornas krig", 10 Dec): every 20 s the sky
+// turns to black and white TV static for a moment. The crown stays where it
+// is, on top, and S:t Erik's face (Julia's drawing) shows under it, as if he
+// wears the crown. Times in seconds.
+const GLITCH = { every: 20, start: 1, duration: 0.8 };
+// The face's size and place: width compared with the crown's, and how far
+// (as a share of the crown's height) its top reaches up behind the band.
+const FACE = { widthOfCrown: 0.82, tuckUnderBand: 0.06 };
+// How far into the glitch we are (0-1), or -1 when there is no glitch.
+function glitchPhase(t: number) {
+  const p = (t - GLITCH.start) % GLITCH.every;
+  return p >= 0 && p < GLITCH.duration ? p / GLITCH.duration : -1;
+}
+// A broken signal flickers: the static (and the face) drop out for a frame
+// or two now and then while the glitch lasts.
+function glitchFlicker(t: number) {
+  const step = Math.floor(t * 30);
+  const h = Math.sin(step * 91.7) * 43758.5453;
+  return h - Math.floor(h) > 0.12 ? 1 : 0;
+}
 // scale 1 = as big as the text is in Julia's crown file.
 // Moves every letter of a ring of text outward by `amount` of its distance
 // from the ring's centre (0.15 = 15 % further out), without resizing it.
@@ -643,6 +665,10 @@ function DriftingGlobe({
       mat.envMap = env;
       mat.envMapIntensity = PEWTER.envIntensity;
       if (SHOW_WEAR) addWear(mat, mesh.userData.wearMatrix);
+      // Drawn after the glitch's static (renderOrder 1) and the face (2), so
+      // the crown always stays on top.
+      mat.transparent = true;
+      mesh.renderOrder = 3;
       mat.needsUpdate = true;
     });
     return () => {
@@ -688,6 +714,51 @@ function DriftingGlobe({
     []
   );
 
+  // S:t Erik's face for the glitch, under the crown as if he wears it (from
+  // Julia's sketch of 10 Dec): the drawing is about 0.82 times as wide as
+  // the crown, its top just tucked in behind the crown's band, and it runs
+  // on down past the bottom of the screen. Drawn from her SVG onto a canvas.
+  const faceRef = React.useRef<THREE.Group>(null);
+  const face = React.useMemo(() => {
+    blob.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    blob.traverseVisible((c) => {
+      if ((c as THREE.Mesh).isMesh) box.expandByObject(c);
+    });
+    const crownW = box.max.x - box.min.x;
+    const w = crownW * FACE.widthOfCrown;
+    const h = w * (653.58 / 581.15);
+    const canvas = document.createElement("canvas");
+    canvas.width = 1162;
+    canvas.height = 1307;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const img = new Image();
+    img.onload = () => {
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      texture.needsUpdate = true;
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sterikFaceSvg)}`;
+    const material = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      opacity: 0,
+      alphaTest: 0.5,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    const crownH = box.max.y - box.min.y;
+    return {
+      material,
+      w,
+      h,
+      x: (box.min.x + box.max.x) / 2,
+      // Top of the drawing a little up behind the band.
+      y: box.min.y + crownH * FACE.tuckUnderBand - h / 2,
+      z: (box.min.z + box.max.z) / 2,
+    };
+  }, [blob]);
+
   useFrame((state, delta) => {
     const group = groupRef.current;
     if (!group) return;
@@ -716,6 +787,11 @@ function DriftingGlobe({
     // Spin around the globe's own axis (its Y, which runs bottom to cross). Order XYZ
     // keeps that axis tilted but fixed while it turns, so the globe never wobbles.
     group.rotation.set(GLOBE_BASE_PITCH, yawRef.current, 0, "XYZ");
+    // The face doesn't turn with the crown: it always looks out at us.
+    if (faceRef.current) faceRef.current.quaternion.copy(group.quaternion).invert();
+    // The face shows only during the glitch (and flickers with it).
+    const gp = glitchPhase(state.clock.elapsedTime);
+    face.material.opacity = gp >= 0.08 && fade > 0.4 ? glitchFlicker(state.clock.elapsedTime) : 0;
 
     // The letter ring has no spin of its own: it turns with the globe, in the
     // same direction and speed, and follows drag too.
@@ -756,6 +832,11 @@ function DriftingGlobe({
         <Float speed={1.5} rotationIntensity={0} floatIntensity={0.4}>
           <group position={[0, -crownMidY, 0]}>
             <primitive object={blob} />
+            <group ref={faceRef} position={[face.x, face.y, face.z]}>
+              <mesh material={face.material} renderOrder={2}>
+                <planeGeometry args={[face.w, face.h]} />
+              </mesh>
+            </group>
             <group ref={ringRef}>
               <primitive object={letters} />
               {SHOW_TEXT_RING && <primitive object={textRing.holder} />}
@@ -1033,6 +1114,56 @@ function crossGeometry() {
   ]);
 }
 
+// The glitch's TV static: black and white grain over the whole screen,
+// fresh every frame, with a few brighter bands rolling down, like an old TV
+// with no signal. Drawn over the sky but under the crown and the face.
+function TvStatic({ progress }: { progress: number }) {
+  const progressRef = React.useRef(progress);
+  React.useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+  const material = React.useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
+        vertexShader: `void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+        fragmentShader: `
+          uniform float uTime; uniform float uOpacity; uniform vec2 uRes;
+          float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+          void main() {
+            // Grains about 2 px big, new every frame.
+            vec2 cell = floor(gl_FragCoord.xy / 2.0);
+            float f = floor(uTime * 30.0);
+            float n = h(cell + vec2(f * 17.0, f * 31.0));
+            // Grain contrast: mostly near black or near white.
+            n = smoothstep(0.25, 0.75, n);
+            float y = gl_FragCoord.y / uRes.y;
+            // Brighter bands rolling down, and a slight darkening between them.
+            float band = smoothstep(0.92, 1.0, sin((y + uTime * 1.7) * 9.0) * 0.5 + 0.5);
+            float v = mix(n * 0.9, 1.0, band * 0.35);
+            gl_FragColor = vec4(vec3(v), uOpacity);
+          }`,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    []
+  );
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    const gp = glitchPhase(t);
+    const fade = 1 - THREE.MathUtils.clamp(progressRef.current, 0, 1);
+    material.uniforms.uTime.value = t;
+    material.uniforms.uOpacity.value = gp >= 0 && fade > 0.4 ? glitchFlicker(t) : 0;
+    material.uniforms.uRes.value.set(state.gl.domElement.width, state.gl.domElement.height);
+  });
+  return (
+    <mesh material={material} renderOrder={1} frustumCulled={false}>
+      <planeGeometry args={[2, 2]} />
+    </mesh>
+  );
+}
+
 function SkyField({ progress }: { progress: number }) {
   const progressRef = React.useRef(progress);
 
@@ -1229,7 +1360,7 @@ export function StuckholmGlobe({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-full stuck-glitch"
+      className="relative w-full h-full"
       style={{
         cursor: interactive ? undefined : isDragging ? "grabbing" : "grab",
         // "pan-y" keeps vertical swipes for page scrolling on touch screens,
@@ -1263,6 +1394,7 @@ export function StuckholmGlobe({
         <directionalLight position={[180, 12, -90]} intensity={HOME_LIGHT.rim} />
         <SceneBackground progress={scrollProgress} />
         <SkyField progress={scrollProgress} />
+        {!backgroundOnly && <TvStatic progress={scrollProgress} />}
         <FitCamera />
         {!backgroundOnly && (
           <ModelErrorBoundary>
