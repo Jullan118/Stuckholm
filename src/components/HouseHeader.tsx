@@ -98,7 +98,9 @@ const CROWN_BOX = {
 };
 
 // Phones: the part of the drawing that shows, around the whole castle.
-const MOBILE_CROP = { x: 395, w: 1035 };
+// Phones: a wider cut (was x 395, w 1035) so the house is smaller with more
+// of the trees and sky around it; centred on the castle as before.
+const MOBILE_CROP = { x: 262, w: 1300 };
 
 function Svg({ markup, className, style }: { markup: string; className?: string; style?: React.CSSProperties }) {
   return <div className={className} style={style} dangerouslySetInnerHTML={{ __html: markup }} />;
