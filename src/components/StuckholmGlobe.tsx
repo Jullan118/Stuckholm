@@ -328,10 +328,10 @@ const SHOW_TEXT_RING = false;
 const GLITCH_STYLE: "blue" | "static" = "blue";
 // Times in seconds. The blue glitch's strong part is 0.3 s (its scan lines
 // fade out over 0.4 s more, see index.css); the face shows for that 0.3 s.
-// Blue: every 15 s for 0.4 s (Julia, 10 Dec), with the blue signal-fault picture behind the crown (Julia's
+// Blue: every 8 s for 0.4 s, the first one 15 s after the page opens (Julia, 10 Dec), with the blue signal-fault picture behind the crown (Julia's
 // reference of 10 Dec: blocky blue pixel faults, scan lines, a bright cyan
 // band across the middle) and the CSS blue wash and jerks on top.
-const GLITCH = GLITCH_STYLE === "blue" ? { every: 15, start: 1, duration: 0.4 } : { every: 20, start: 1, duration: 0.8 };
+const GLITCH = GLITCH_STYLE === "blue" ? { every: 8, start: 15, duration: 0.4 } : { every: 20, start: 1, duration: 0.8 };
 // The face's size and place: width compared with the crown's, and how far
 // (as a share of the crown's height) its top reaches up behind the band.
 const FACE = { widthOfCrown: 0.82, tuckUnderBand: 0.06 };

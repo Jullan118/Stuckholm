@@ -24,12 +24,12 @@ html.hero-light .home-ink {
 }
 
 
-/* Glitch on the home crown: every 15 s, for 0.4 s the scene (crown, stars, and S:t
+/* Glitch on the home crown: every 8 s (the first after 15 s), for 0.4 s the scene (crown, stars, and S:t
    Erik's face, which shows under the crown) turns strongly blue, jerks
    sideways in big steps, splits into blue and red edges, and gets fine scan
    lines and bright streaks, like a broken video signal; the scan lines fade
    out over another 0.53 s. Behind the crown the 3D scene draws a blue
-   signal-fault picture at the same time. StuckholmGlobe adds .is-glitching every 15 s, from
+   signal-fault picture at the same time. StuckholmGlobe adds .is-glitching every 8 s, from
    the same clock that shows the face, so they come at exactly the same time.
    (Percentages: 0.93 s in all; 42.86 % = 0.4 s.) */
 .stuck-glitch {
