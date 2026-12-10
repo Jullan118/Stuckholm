@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import sceneSvg from "@/assets/house6/scene.svg?raw";
+import castleSvg from "@/assets/house6/castle.svg?raw";
 import firsthandSvg from "@/assets/house6/firsthand.svg?raw";
 import secondhandSvg from "@/assets/house6/secondhand.svg?raw";
 import artworkSvg from "@/assets/house6/artwork.svg?raw";
@@ -33,6 +34,10 @@ import { TowerGlobe } from "@/components/StuckholmGlobe";
 // wall's bottom edge (HEADER_H).
 export const DRAWING_W = 1908.95;
 const HEADER_H = 965;
+// The page between home and the shop (/castle) shows Julia's drawing of
+// 10 Dec instead (mellan-09.svg): the same castle in the same place, with
+// more stars and open ground in front, no stone wall. It is taller.
+const CASTLE_H = 1150; // the drawing is 1358 tall; the empty bottom is cut off
 const CROP_TOP = 0;
 // The stone wall: its two courses (rows) and the joints between the stones.
 const WALL_ROWS = [862, 906, 956];
@@ -115,11 +120,13 @@ function SortMenu({
   );
 }
 
-// Vertical positions are given in grid units from the top of the grid.
-const pctY = (v: number) => `${((v - CROP_TOP) / HEADER_H) * 100}%`;
-const pctH = (v: number) => `${(v / HEADER_H) * 100}%`;
-
 export function HouseHeader({ pathname }: { pathname: string }) {
+  // On /castle the whole drawing of 10 Dec shows, with no wall.
+  const isCastle = pathname === "/castle";
+  const headerH = isCastle ? CASTLE_H : HEADER_H;
+  // Vertical positions are given in drawing units from the top.
+  const pctY = (v: number) => `${((v - CROP_TOP) / headerH) * 100}%`;
+  const pctH = (v: number) => `${(v / headerH) * 100}%`;
   const navigate = useNavigate();
   const { totalQuantity, openCart } = useCart();
 
@@ -157,8 +164,8 @@ export function HouseHeader({ pathname }: { pathname: string }) {
         className="house-crop relative w-full"
         style={
           {
-            "--crop-aspect": `${MOBILE_CROP.w} / ${HEADER_H}`,
-            "--full-aspect": `${DRAWING_W} / ${HEADER_H}`,
+            "--crop-aspect": `${MOBILE_CROP.w} / ${headerH}`,
+            "--full-aspect": `${DRAWING_W} / ${headerH}`,
             "--crop-width": `${(DRAWING_W / MOBILE_CROP.w) * 100}%`,
             "--crop-left": `${(-MOBILE_CROP.x / MOBILE_CROP.w) * 100}%`,
           } as React.CSSProperties
@@ -166,7 +173,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
       >
       <div className="house-crop-inner relative">
         {/* The drawing (without the portals, which are drawn on top). */}
-        <Svg markup={sceneSvg} className="house-svg absolute inset-0 pointer-events-none" />
+        <Svg markup={isCastle ? castleSvg : sceneSvg} className="house-svg absolute inset-0 pointer-events-none" />
 
         {/* The crowns on the tower: home. */}
         <Link
