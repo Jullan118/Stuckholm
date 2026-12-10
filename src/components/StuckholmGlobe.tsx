@@ -382,6 +382,8 @@ const HOME_LIGHT = { ambient: 0.55, key: 1.2, raking: 2.6, rim: 1.1 };
 // marks in the metal. Everything is in the crown's own space, so the marks
 // stay put as it spins. The crown file is about 0.13 units across, 0.076
 // high; the band runs round its lower part.
+// Off (10 Dec): Julia preferred the crown clean, as before the wear.
+const SHOW_WEAR = false;
 const WEAR = {
   oxide: 0.55, // how dark the tarnish gets at most (0-1)
   oxideAreas: 0.3, // how much of the crown has tarnished areas (0-1)
@@ -640,7 +642,7 @@ function DriftingGlobe({
       mat.roughness = PEWTER.roughness;
       mat.envMap = env;
       mat.envMapIntensity = PEWTER.envIntensity;
-      addWear(mat, mesh.userData.wearMatrix);
+      if (SHOW_WEAR) addWear(mat, mesh.userData.wearMatrix);
       mat.needsUpdate = true;
     });
     return () => {
@@ -1458,7 +1460,7 @@ function TowerGlobeModel() {
       mat.metalness = PEWTER.metalness;
       mat.roughness = PEWTER.roughness;
       mat.envMapIntensity = PEWTER.envIntensity;
-      addWear(mat, mesh.userData.wearMatrix);
+      if (SHOW_WEAR) addWear(mat, mesh.userData.wearMatrix);
       mat.transparent = false;
       mat.opacity = 1;
     });
