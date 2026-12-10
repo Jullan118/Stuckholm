@@ -359,3 +359,11 @@ html.hero-light .home-ink {
     stroke-width: 0.5px !important;
   }
 }
+
+/* Home: the pinned crown scene is as tall as the largest screen height
+   (phone address bar shrunk), so no white strip shows under it and it never
+   resizes on scroll. 100vh first for browsers without lvh. */
+.home-pinned {
+  height: 100vh;
+  height: 100lvh;
+}

@@ -28,7 +28,8 @@ export function Exhibit() {
         &larr; back
       </Link>
       <ExhibitionRoom show={show} />
-      <div className="w-full h-[150vh]" style={{ background: show.pageBackground }} />
+      {/* Black between the room and the carousel (was 150vh, like the original). */}
+      <div className="w-full h-[40vh]" style={{ background: show.pageBackground }} />
       <ExhibitionInfo show={show} />
     </div>
   );

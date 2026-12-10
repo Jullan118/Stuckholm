@@ -58,13 +58,18 @@ export function Home() {
   const wrapperRef = React.useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const [progress, setProgress] = React.useState(0);
+  const pinnedRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     function handleScroll() {
       const el = wrapperRef.current;
       if (!el) return;
 
-      const scrollable = el.offsetHeight - window.innerHeight;
+      // The pinned scene's own height (100lvh, never changes), not the
+      // window's: on phones the window grows when the address bar shrinks,
+      // which made the scroll progress (and the crown) jump.
+      const pinnedH = pinnedRef.current?.offsetHeight ?? window.innerHeight;
+      const scrollable = el.offsetHeight - pinnedH;
       if (scrollable <= 0) {
         setProgress(0);
         return;
@@ -96,7 +101,10 @@ export function Home() {
         className="relative w-full"
         style={{ height: `${100 + SPIN_AWAY_VH}vh` }}
       >
-        <div className="sticky top-0 left-0 w-full h-[100svh] overflow-hidden bg-[#04050c]">
+        {/* 100lvh: as tall as the screen with the phone's address bar
+            shrunk, so no white strip shows under it when it shrinks, and
+            the scene never resizes (and the crown never jumps) on scroll. */}
+        <div ref={pinnedRef} className="home-pinned sticky top-0 left-0 w-full overflow-hidden bg-[#04050c]">
           {/* Clicking the globe is the way in to the shop (replaces the old
               "Enter" link in the top left corner). */}
           <StuckholmGlobe
