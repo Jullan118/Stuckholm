@@ -326,7 +326,7 @@ export function ExhibitionRoom({ show }: { show: Exhibition }) {
         style={{
           fontFamily: TITLE_FONT,
           fontWeight: 400,
-          fontSize: "clamp(30px, 5.5vw, 64px)",
+          fontSize: "clamp(22px, 3.5vw, 40px)",
           letterSpacing: 0,
           color: show.titleColor,
           opacity: moved ? 0 : 1,

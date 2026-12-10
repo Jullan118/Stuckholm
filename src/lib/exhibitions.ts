@@ -58,7 +58,7 @@ export type Exhibition = {
 
 const THE_RED_FOREST: Exhibition = {
   slug: "the-red-forest",
-  title: "the red forest",
+  title: "The Red Forest",
   titleColor: "#ff0000",
   room: {
     background: "#000000",
