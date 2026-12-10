@@ -29,6 +29,12 @@ const ERIK_URL =
   process.env.THEME_ERIK_URL ||
   "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/st-erik.glb";
 
+// Exhibition pictures (public/exhibitions/<slug>/), served the same way:
+// theme assets cannot hold folders of images.
+const EXHIBIT_BASE =
+  process.env.THEME_EXHIBIT_BASE ||
+  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/exhibitions/";
+
 execSync("npx vite build --config vite.theme.config.ts", {
   stdio: "inherit",
   env: {
@@ -38,6 +44,7 @@ execSync("npx vite build --config vite.theme.config.ts", {
     VITE_CROWN_MODEL_URL: CROWN_URL,
     VITE_CROWN_DETAIL_MODEL_URL: CROWN_DETAIL_URL,
     VITE_ERIK_MODEL_URL: ERIK_URL,
+    VITE_EXHIBIT_BASE: EXHIBIT_BASE,
   },
 });
 
