@@ -23,7 +23,7 @@ export function Exhibit() {
           }
         }}
         className="fixed top-6 left-8 z-30 no-underline lowercase hover:opacity-60 transition-opacity"
-        style={{ color: show.titleColor, fontFamily: '"Manrope", "Helvetica Neue", Arial, sans-serif', fontSize: 13, letterSpacing: "0.08em" }}
+        style={{ color: show.titleColor, fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: 16, letterSpacing: "0.06em" }}
       >
         &larr; back
       </Link>

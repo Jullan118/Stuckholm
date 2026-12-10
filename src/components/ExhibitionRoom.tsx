@@ -11,19 +11,11 @@ import { type Exhibition, type Wall, exhibitionImage } from "@/lib/exhibitions";
 const ROOM_W = 10;
 const ROOM_D = 10;
 const ROOM_H = 4;
-const LABEL_FONT = '"Manrope", "Helvetica Neue", Arial, sans-serif';
-
-// Manrope (the font of the original room's labels and texts), loaded once.
-function useManrope() {
-  React.useEffect(() => {
-    if (document.getElementById("manrope-font")) return;
-    const link = document.createElement("link");
-    link.id = "manrope-font";
-    link.rel = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap";
-    document.head.appendChild(link);
-  }, []);
-}
+// Stuckholm's fonts (10 Dec): the show's title in CL Antique No 55, all
+// other text (labels on the wall, hint, captions, the show's text) in
+// Cormorant Garamond. Both are loaded by the site itself.
+const LABEL_FONT = '"Cormorant Garamond", Georgia, serif';
+const TITLE_FONT = '"CL Antique No 55", "UnifrakturMaguntia", serif';
 
 function wallPlacement(wall: Wall, y: number) {
   if (wall === "back") {
@@ -63,7 +55,7 @@ function labelTexture(title: string, artist: string, size: string, technique: st
   ctx.fillRect(0, 0, c.width, c.height);
   ctx.fillStyle = "#111111";
   ctx.textBaseline = "top";
-  let titleSize = 34;
+  let titleSize = 38;
   ctx.font = `600 ${titleSize}px ${LABEL_FONT}`;
   while (ctx.measureText(title).width > c.width - 60 && titleSize > 16) {
     titleSize -= 2;
@@ -71,7 +63,7 @@ function labelTexture(title: string, artist: string, size: string, technique: st
   }
   ctx.fillText(title, 30, 30);
   ctx.fillStyle = "#555555";
-  ctx.font = `26px ${LABEL_FONT}`;
+  ctx.font = `30px ${LABEL_FONT}`;
   ctx.fillText(artist, 30, 96);
   ctx.fillText(`${technique}, ${year}`, 30, 138);
   ctx.fillText(size, 30, 180);
@@ -81,7 +73,6 @@ function labelTexture(title: string, artist: string, size: string, technique: st
 }
 
 export function ExhibitionRoom({ show }: { show: Exhibition }) {
-  useManrope();
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const [moved, setMoved] = React.useState(false); // title steps aside once you look or walk
@@ -148,10 +139,13 @@ export function ExhibitionRoom({ show }: { show: Exhibition }) {
     loader.setCrossOrigin("anonymous");
     let cancelled = false;
 
-    // The labels wait for Manrope, so they never show in a fallback font.
+    // The labels wait for the font, so they never show in a fallback font.
     (async () => {
       try {
-        await Promise.all([document.fonts.load(`600 34px Manrope`), document.fonts.load(`26px Manrope`)]);
+        await Promise.all([
+          document.fonts.load(`600 38px "Cormorant Garamond"`),
+          document.fonts.load(`30px "Cormorant Garamond"`),
+        ]);
       } catch {
         /* fall back to the system font */
       }
@@ -328,11 +322,12 @@ export function ExhibitionRoom({ show }: { show: Exhibition }) {
     <div ref={wrapRef} className="relative w-full h-[100vh]" style={{ background: show.room.background }}>
       <canvas ref={canvasRef} className="block w-full h-full outline-none" style={{ cursor: "grab", touchAction: "none" }} />
       <h1
-        className="absolute left-8 bottom-10 m-0 font-bold pointer-events-none transition-opacity duration-500"
+        className="absolute left-8 bottom-10 m-0 pointer-events-none transition-opacity duration-500"
         style={{
-          fontFamily: LABEL_FONT,
-          fontSize: "clamp(28px, 5vw, 56px)",
-          letterSpacing: "-0.01em",
+          fontFamily: TITLE_FONT,
+          fontWeight: 400,
+          fontSize: "clamp(30px, 5.5vw, 64px)",
+          letterSpacing: 0,
           color: show.titleColor,
           opacity: moved ? 0 : 1,
         }}
@@ -343,10 +338,10 @@ export function ExhibitionRoom({ show }: { show: Exhibition }) {
         className="absolute bottom-10 left-1/2 -translate-x-1/2 text-center pointer-events-none transition-opacity duration-500 w-[calc(100%-40px)] sm:w-auto sm:whitespace-nowrap"
         style={{
           fontFamily: LABEL_FONT,
-          fontSize: 13,
-          lineHeight: 1.7,
-          letterSpacing: "0.08em",
-          fontWeight: 300,
+          fontSize: 15,
+          lineHeight: 1.6,
+          letterSpacing: "0.06em",
+          fontWeight: 400,
           color: "rgba(255,255,255,0.85)",
           opacity: hintGone ? 0 : 1,
         }}
@@ -404,15 +399,15 @@ export function ExhibitionInfo({ show }: { show: Exhibition }) {
               ›
             </button>
           </div>
-          <div className="mt-2.5 text-center text-[13px] leading-[1.6] tracking-[0.04em]" style={{ color }}>
+          <div className="mt-2.5 text-center text-[15px] leading-[1.5] tracking-[0.03em]" style={{ color }}>
             <span className="block italic mb-0.5">{work.title}</span>
-            <span className="font-light">{work.year}</span>, {work.technique}
+            <span>{work.year}</span>, {work.technique}
             <br />
             {work.size}
           </div>
         </div>
         <div
-          className="flex-[1_1_380px] min-w-[280px] mt-[200px] text-center italic font-light text-[15px] leading-[1.5]"
+          className="flex-[1_1_380px] min-w-[280px] mt-[200px] text-center italic text-[18px] leading-[1.45]"
           style={{ color }}
         >
           {show.text.map((line, k) => (
