@@ -8,7 +8,9 @@ import { HouseHeader } from "@/components/HouseHeader";
 // pathname: the page shown (the list stays shown while a product panel is
 // open over it).
 export function SiteHeader({ pathname }: { pathname: string }) {
-  if (pathname === "/") {
+  // Home: the crown in space. Exhibit: straight into the black exhibition
+  // room, with only a "back" link of its own (see Exhibit.tsx).
+  if (pathname === "/" || pathname === "/exhibit") {
     return null;
   }
 
