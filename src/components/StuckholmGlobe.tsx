@@ -1214,8 +1214,12 @@ function GlobeCursor({
   );
 }
 
-// The tower globe's forward tip (radians), independent of the home globe.
-const TOWER_GLOBE_PITCH = 0.3;
+// The small crown's tip (radians): the same angle as the big home crown is
+// seen at. The home crown leans GLOBE_BASE_PITCH back and its camera looks
+// down on it from above; the small crown's camera looks straight at it, so
+// that downward look is added here as a forward tip.
+const HOME_CAM_LOOK_DOWN = Math.atan2(CAM_Y - CAM_TARGET[1], CAM_Z - CAM_TARGET[2]);
+const TOWER_GLOBE_PITCH = GLOBE_BASE_PITCH + HOME_CAM_LOOK_DOWN;
 
 // The small globe on the house's left tower (the shop header, see
 // HouseHeader). Same model as the big one on the home page, leaning to the
