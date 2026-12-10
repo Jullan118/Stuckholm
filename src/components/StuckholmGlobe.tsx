@@ -1778,8 +1778,8 @@ function GlobeCursor({
 // that downward look is added here as a forward tip.
 const HOME_CAM_LOOK_DOWN = Math.atan2(CAM_Y - CAM_TARGET[1], CAM_Z - CAM_TARGET[2]);
 const TOWER_GLOBE_PITCH = GLOBE_BASE_PITCH + HOME_CAM_LOOK_DOWN;
-// How solid the small crown is: 0.5 = 50 % see-through.
-const TOWER_CROWN_OPACITY = 0.5;
+// How solid the small crown is: 0.6 = shows at 60 %, 40 % see-through (was 50 %).
+const TOWER_CROWN_OPACITY = 0.6;
 
 // The small globe on the house's left tower (the shop header, see
 // HouseHeader). Same model as the big one on the home page, leaning to the
