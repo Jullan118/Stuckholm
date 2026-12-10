@@ -17,12 +17,12 @@ const GLOBE_URL =
 // file must exist wherever the theme looks for it.
 const CROWN_URL =
   process.env.THEME_CROWN_URL ||
-  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/crown.glb";
+  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/crown-small-10dec.glb";
 
 // The detailed crown with its own text, on the home page.
 const CROWN_DETAIL_URL =
   process.env.THEME_CROWN_DETAIL_URL ||
-  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/crown-detail.glb";
+  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/crown-10dec.glb";
 
 // S:t Erik (shown in the glitch), served the same way.
 const ERIK_URL =

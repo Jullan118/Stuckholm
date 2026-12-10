@@ -10,13 +10,14 @@ export const BLOB_MODEL_URL: string =
   (import.meta.env.VITE_BLOB_MODEL_URL as string | undefined) || "/models/globe-letters.glb";
 // The crown (Julia's model) stands where the globe body was. The globe file
 // now only supplies the letter ring (its body is hidden).
-// Julia's detailed crown with its own text (kronann.glb), only on the home
-// page. It holds both the crown and the "Stuck in Stuckholm" text, so the old
-// letter ring is not shown with it. Compressed with meshopt, nothing removed.
+// Julia's crown of 10 Dec (kronan_10dec.glb, "Stuck in Stockholm" engraved
+// on its band), on the home page at full detail: compressed with meshopt,
+// nothing simplified. The header's small crown (CROWN_MODEL_URL) is the same
+// crown, simplified, since it is shown tiny.
 export const CROWN_DETAIL_MODEL_URL: string =
-  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-detail.glb";
+  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-10dec.glb";
 export const CROWN_MODEL_URL: string =
-  (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown.glb";
+  (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown-small-10dec.glb";
 // Crown width compared with the globe's (1 = as wide as the globe was).
 const CROWN_SIZE = 1.15;
 // Crown look: the globe's grey and see-through, plus darkened creases so the
@@ -361,6 +362,85 @@ const TEXT_RING = { scale: 0.765, heightOnCrown: 0.171, opacity: 0.9, spread: 0.
 // The home crown's material: pewter (tenn).
 // Home page lights (only the home crown; the header crown is unchanged).
 const HOME_LIGHT = { ambient: 0.55, key: 1.2, raking: 2.6, rim: 1.1 };
+// Wear and tear on the pewter crowns (both the home crown and the header's
+// small one): a crown that has been around a while, but not much yet.
+// - oxide: blotchy tarnish, black-grey rather than brown (like a black and
+//   white photo of oxidised metal), gathering most in the engraved creases
+//   and hollows, where it is never polished off;
+// - scratches: fine hairline marks in all directions, a little brighter and
+//   shinier than the metal around them (rubbed bare);
+// - pits: a few tiny dark specks.
+// Everything is worked out in the crown's own space, so the marks stay put
+// on the metal as it spins. Set a value to 0 to leave it out.
+const WEAR = {
+  oxide: 0.38, // how dark the tarnish gets at most (0-1)
+  oxideAmount: 0.42, // how much of the surface has some tarnish (0-1)
+  oxideInCreases: 0.6, // extra tarnish in creases and engravings (0-1)
+  scratches: 0.22, // how visible the scratches are (0-1)
+  pits: 0.25, // how dark the specks get (0-1)
+  scale: 1, // bigger = smaller blotches and marks
+};
+
+function addWear(mat: THREE.MeshStandardMaterial) {
+  mat.customProgramCacheKey = () => "crown-wear-1";
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWearPos;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWearPos = position;");
+    // The crown file is about 0.13 units across; frequencies are set for that.
+    const f = (n: number) => (n * WEAR.scale).toFixed(1);
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec3 vWearPos;
+        float wHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float wNoise(vec3 x) {
+          vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(wHash(i), wHash(i + vec3(1,0,0)), f.x), mix(wHash(i + vec3(0,1,0)), wHash(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(wHash(i + vec3(0,0,1)), wHash(i + vec3(1,0,1)), f.x), mix(wHash(i + vec3(0,1,1)), wHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }
+        float wFbm(vec3 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += a * wNoise(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
+        // Thin lines where a stretched noise crosses its middle value.
+        float wScratch(vec3 p, vec3 stretch) { float n = wNoise(p * stretch); return 1.0 - smoothstep(0.0, 0.035, abs(n - 0.5)); }
+        float wOxide; float wScr; float wPit;`
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        {
+          vec3 wp = vWearPos;
+          // Creases: where the surface normal turns fast.
+          float crease = clamp(length(fwidth(vNormal)) * 2.5, 0.0, 1.0);
+          float blot = wFbm(wp * ${f(55)});
+          wOxide = smoothstep(1.0 - ${WEAR.oxideAmount.toFixed(3)}, 1.0, blot + 0.25 * wFbm(wp * ${f(260)}));
+          wOxide = clamp(wOxide + crease * ${WEAR.oxideInCreases.toFixed(3)}, 0.0, 1.0);
+          // Scratches in three directions, sparse (masked by a slow noise).
+          float s1 = wScratch(wp + 3.1, vec3(${f(900)}, ${f(40)}, ${f(40)}));
+          float s2 = wScratch(wp + 7.7, vec3(${f(40)}, ${f(30)}, ${f(900)}));
+          float s3 = wScratch(wp.yzx + 1.3, vec3(${f(700)}, ${f(700)}, ${f(35)}));
+          float sMask = smoothstep(0.55, 0.8, wNoise(wp * ${f(30)}));
+          wScr = clamp((s1 + s2 + s3) * sMask, 0.0, 1.0);
+          wPit = smoothstep(0.86, 0.95, wNoise(wp * ${f(1400)}));
+          // Grey-black tarnish (no colour shift), rubbed-bright scratches, dark specks.
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.333)) * 0.25), wOxide * ${WEAR.oxide.toFixed(3)});
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), wScr * ${WEAR.scratches.toFixed(3)});
+          diffuseColor.rgb *= 1.0 - wPit * ${WEAR.pits.toFixed(3)};
+        }`
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + wOxide * 0.35 * ${WEAR.oxide.toFixed(3)} / 0.38 - wScr * 0.15, 0.04, 1.0);`
+      )
+      .replace(
+        "#include <metalnessmap_fragment>",
+        `#include <metalnessmap_fragment>
+        metalnessFactor = clamp(metalnessFactor - wOxide * 0.3 * ${WEAR.oxide.toFixed(3)} / 0.38, 0.0, 1.0);`
+      );
+  };
+}
+
 const PEWTER = {
   color: "#a3a5a7", // soft, slightly warm grey
   metalness: 0.8,
@@ -396,7 +476,7 @@ function DriftingGlobe({
   const gltf = useGLTF(BLOB_MODEL_URL);
   const crownGltf = useGLTF(CROWN_DETAIL_MODEL_URL);
   const { blob, letters, oldRing } = React.useMemo(
-    () => createCrownScene(gltf.scene, crownGltf.scene, false, true),
+    () => createCrownScene(gltf.scene, crownGltf.scene, false, false, true),
     [gltf.scene, crownGltf.scene]
   );
 
@@ -408,6 +488,11 @@ function DriftingGlobe({
   // like the letters on aquam3ss.com/no1: white outlines only, no fill, at the
   // old ring's size and place around the crown. Kept level (not tilted).
   const textRing = React.useMemo(() => {
+    // The crown of 10 Dec has its text engraved on the band (no ring around
+    // it), so nothing is lifted out unless a ring is to be shown.
+    if (!SHOW_TEXT_RING) {
+      return { holder: new THREE.Group(), lineMat: new THREE.LineBasicMaterial({ transparent: true }), mesh: null };
+    }
     blob.updateMatrixWorld(true);
     let text: THREE.Mesh | null = null;
     let widestR = 0;
@@ -469,6 +554,7 @@ function DriftingGlobe({
       mat.roughness = PEWTER.roughness;
       mat.envMap = env;
       mat.envMapIntensity = PEWTER.envIntensity;
+      addWear(mat);
       mat.needsUpdate = true;
     });
     return () => {
@@ -1239,6 +1325,7 @@ function TowerGlobeModel() {
       mat.metalness = PEWTER.metalness;
       mat.roughness = PEWTER.roughness;
       mat.envMapIntensity = PEWTER.envIntensity;
+      addWear(mat);
       mat.transparent = false;
       mat.opacity = 1;
     });
