@@ -44,7 +44,8 @@ export const CATEGORIES: Category[] = [
     children: [
       // "All" is the artwork collection itself.
       { label: "All", handle: "artwork" },
-      { label: "Wicked problems", handle: "wickedproblems" },
+      // Renamed in Shopify to Aquam3ss (10 Dec); its handle is still "wickedproblems".
+      { label: "Aquam3ss", handle: "wickedproblems" },
     ],
   },
   {
