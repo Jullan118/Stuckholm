@@ -323,6 +323,10 @@ const SHOW_TEXT_RING = false;
 // is, on top, and S:t Erik's face (Julia's drawing) shows under it, as if he
 // wears the crown. Times in seconds.
 const GLITCH = { every: 20, start: 1, duration: 0.8 };
+// Which glitch the home page uses: "blue" (the earlier one: blue wash, red and
+// blue edges, sideways jerks, in index.css) or "static" (TV static with S:t
+// Erik's face). Julia went back to "blue" on 10 Dec to compare.
+const GLITCH_STYLE: "blue" | "static" = "blue";
 // The face's size and place: width compared with the crown's, and how far
 // (as a share of the crown's height) its top reaches up behind the band.
 const FACE = { widthOfCrown: 0.82, tuckUnderBand: 0.06 };
@@ -791,7 +795,7 @@ function DriftingGlobe({
     if (faceRef.current) faceRef.current.quaternion.copy(group.quaternion).invert();
     // The face shows only during the glitch (and flickers with it).
     const gp = glitchPhase(state.clock.elapsedTime);
-    face.material.opacity = gp >= 0.08 && fade > 0.4 ? glitchFlicker(state.clock.elapsedTime) : 0;
+    face.material.opacity = GLITCH_STYLE === "static" && gp >= 0.08 && fade > 0.4 ? glitchFlicker(state.clock.elapsedTime) : 0;
 
     // The letter ring has no spin of its own: it turns with the globe, in the
     // same direction and speed, and follows drag too.
@@ -1360,7 +1364,7 @@ export function StuckholmGlobe({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-full"
+      className={`relative w-full h-full ${GLITCH_STYLE === "blue" && !backgroundOnly ? "stuck-glitch" : ""}`}
       style={{
         cursor: interactive ? undefined : isDragging ? "grabbing" : "grab",
         // "pan-y" keeps vertical swipes for page scrolling on touch screens,
@@ -1394,7 +1398,7 @@ export function StuckholmGlobe({
         <directionalLight position={[180, 12, -90]} intensity={HOME_LIGHT.rim} />
         <SceneBackground progress={scrollProgress} />
         <SkyField progress={scrollProgress} />
-        {!backgroundOnly && <TvStatic progress={scrollProgress} />}
+        {!backgroundOnly && GLITCH_STYLE === "static" && <TvStatic progress={scrollProgress} />}
         <FitCamera />
         {!backgroundOnly && (
           <ModelErrorBoundary>
