@@ -372,12 +372,7 @@ export function ExhibitionRoom({ show }: { show: Exhibition }) {
           textShadow: "0 0 12px rgba(0,0,0,0.9)",
         }}
       >
-        <div className="exhibit-drag-hint" aria-hidden="true">
-          <span className="exhibit-drag-arrow">⟵</span>
-          <span className="exhibit-drag-dot" />
-          <span className="exhibit-drag-arrow">⟶</span>
-        </div>
-        <div style={{ fontSize: 20, letterSpacing: "0.08em", marginTop: 14 }}>drag to look around</div>
+        <div style={{ fontSize: 20, letterSpacing: "0.08em" }}>drag to look around</div>
         <div className="hidden [@media(hover:hover)]:block" style={{ fontSize: 15, letterSpacing: "0.06em", marginTop: 4, opacity: 0.75 }}>
           arrow keys or wasd to walk
         </div>
