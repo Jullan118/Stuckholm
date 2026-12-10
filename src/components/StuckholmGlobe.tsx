@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Float, useGLTF } from "@react-three/drei";
+import { Billboard, Float, useGLTF } from "@react-three/drei";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
 
@@ -221,6 +221,14 @@ export function createCrownScene(
 
   const crown = crownScene.clone(true);
   crown.updateMatrixWorld(true);
+  // Each part's place in the crown file's own units (the compressed file
+  // stores its points scaled; this undoes that), for the wear (addWear).
+  const crownInverse = crown.matrixWorld.clone().invert();
+  crown.traverse((child) => {
+    if ((child as THREE.Mesh).isMesh) {
+      child.userData.wearMatrix = crownInverse.clone().multiply(child.matrixWorld);
+    }
+  });
   const box = new THREE.Box3().setFromObject(crown);
   const size = box.getSize(new THREE.Vector3());
   const centre = box.getCenter(new THREE.Vector3());
@@ -364,36 +372,57 @@ const TEXT_RING = { scale: 0.765, heightOnCrown: 0.171, opacity: 0.9, spread: 0.
 const HOME_LIGHT = { ambient: 0.55, key: 1.2, raking: 2.6, rim: 1.1 };
 // Wear and tear on the pewter crowns (both the home crown and the header's
 // small one): a crown that has been around a while, but not much yet.
-// - oxide: blotchy tarnish, black-grey rather than brown (like a black and
-//   white photo of oxidised metal), gathering most in the engraved creases
-//   and hollows, where it is never polished off;
-// - scratches: fine hairline marks in all directions, a little brighter and
-//   shinier than the metal around them (rubbed bare);
-// - pits: a few tiny dark specks.
-// Everything is worked out in the crown's own space, so the marks stay put
-// on the metal as it spins. Set a value to 0 to leave it out.
+// - oxide: tarnish in a few larger areas (not spread everywhere), black-grey
+//   rather than brown (like a black and white photo of oxidised metal),
+//   strongest in the creases of those areas, where it is never polished off;
+// - gouges: a few scrapes where it has rubbed against something (GOUGES);
+// - dents: a couple of spots where it has been knocked (DENTS);
+// - scratches: faint fine hairlines here and there.
+// Gouges and dents tilt the surface in the lighting, so they read as real
+// marks in the metal. Everything is in the crown's own space, so the marks
+// stay put as it spins. The crown file is about 0.13 units across, 0.076
+// high; the band runs round its lower part.
 const WEAR = {
-  oxide: 0.38, // how dark the tarnish gets at most (0-1)
-  oxideAmount: 0.42, // how much of the surface has some tarnish (0-1)
-  oxideInCreases: 0.6, // extra tarnish in creases and engravings (0-1)
-  scratches: 0.22, // how visible the scratches are (0-1)
-  pits: 0.25, // how dark the specks get (0-1)
-  scale: 1, // bigger = smaller blotches and marks
+  oxide: 0.55, // how dark the tarnish gets at most (0-1)
+  oxideAreas: 0.3, // how much of the crown has tarnished areas (0-1)
+  oxideInCreases: 0.5, // extra tarnish in creases, inside those areas (0-1)
+  scratches: 0.14, // how visible the fine scratches are (0-1)
+  gouges: 1, // how strong the scrapes and dents are (0-1)
 };
+// Scrapes on the band's outside: from [angle, height] to [angle, height]
+// (angle in radians round the crown, height in file units).
+const GOUGES: [number, number, number, number][] = [
+  [0.55, 0.011, 0.95, 0.019],
+  [2.62, 0.024, 2.74, 0.007],
+  [4.35, 0.016, 4.95, 0.0145],
+];
+// Knocks: [angle, height, radius].
+const DENTS: [number, number, number][] = [
+  [1.85, 0.024, 0.004],
+  [5.55, 0.008, 0.0035],
+];
 
-function addWear(mat: THREE.MeshStandardMaterial) {
-  mat.customProgramCacheKey = () => "crown-wear-1";
+function addWear(mat: THREE.MeshStandardMaterial, wearMatrix: THREE.Matrix4 = new THREE.Matrix4()) {
+  mat.customProgramCacheKey = () => "crown-wear-3";
+  const n = (v: number) => v.toFixed(5);
+  const gougeCode = GOUGES.map(
+    ([a1, y1, a2, y2]) => `wGouge(sp, vec2(${n(a1)}, ${n(y1)}), vec2(${n(a2)}, ${n(y2)}), hG, fresh);`
+  ).join("\n");
+  const dentCode = DENTS.map(([a, y, r]) => `wDent(sp, vec2(${n(a)}, ${n(y)}), ${n(r)}, hG, dark, fresh);`).join("\n");
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.wearMatrix = { value: wearMatrix };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vWearPos;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWearPos = position;");
-    // The crown file is about 0.13 units across; frequencies are set for that.
-    const f = (n: number) => (n * WEAR.scale).toFixed(1);
+      .replace("#include <common>", "#include <common>\nuniform mat4 wearMatrix;\nvarying vec3 vWearPos;\nvarying vec3 vWearNrm;")
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvWearPos = (wearMatrix * vec4(position, 1.0)).xyz;\nvWearNrm = normalize(mat3(wearMatrix) * normal);"
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
         varying vec3 vWearPos;
+        varying vec3 vWearNrm;
         float wHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float wNoise(vec3 x) {
           vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -401,42 +430,99 @@ function addWear(mat: THREE.MeshStandardMaterial) {
                      mix(mix(wHash(i + vec3(0,0,1)), wHash(i + vec3(1,0,1)), f.x), mix(wHash(i + vec3(0,1,1)), wHash(i + vec3(1,1,1)), f.x), f.y), f.z);
         }
         float wFbm(vec3 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += a * wNoise(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
-        // Thin lines where a stretched noise crosses its middle value.
-        float wScratch(vec3 p, vec3 stretch) { float n = wNoise(p * stretch); return 1.0 - smoothstep(0.0, 0.035, abs(n - 0.5)); }
-        float wOxide; float wScr; float wPit;`
+        float wScratch(vec3 p, vec3 stretch) { float v = wNoise(p * stretch); return 1.0 - smoothstep(0.0, 0.03, abs(v - 0.5)); }
+        // Point on the band's surface: (distance round the crown, height).
+        const float W_R = 0.06;
+        float wAngDiff(float a, float b) { return mod(a - b + 3.14159265, 6.2831853) - 3.14159265; }
+        // A scrape: a groove (height hG goes down) with freshly bared metal in it.
+        void wGouge(vec2 sp, vec2 a, vec2 b, inout float hG, inout float fresh) {
+          vec2 pa = vec2(wAngDiff(sp.x, a.x) * W_R, sp.y - a.y);
+          vec2 ba = vec2(wAngDiff(b.x, a.x) * W_R, b.y - a.y);
+          float t = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+          float d = length(pa - ba * t);
+          // Thinner and shallower towards the ends, a little uneven along it.
+          float taper = sin(t * 3.14159265) * (0.75 + 0.25 * wNoise(vec3(t * 40.0, a.x, 1.0)));
+          float w = 0.0007 * (0.4 + taper);
+          float g = exp(-(d * d) / (w * w)) * taper;
+          hG -= g * 0.0005;
+          fresh = max(fresh, g);
+        }
+        // A knock: a shallow dent with a slightly raised edge, scuffed bright
+        // in the middle, with dirt gathered in its rim.
+        void wDent(vec2 sp, vec2 c, float r, inout float hG, inout float dark, inout float fresh) {
+          vec2 q = vec2(wAngDiff(sp.x, c.x) * W_R, sp.y - c.y);
+          float d = length(q) / r;
+          d *= 1.0 + 0.18 * (wNoise(vec3(q * 3000.0, c.x)) - 0.5);
+          float pit = 1.0 - smoothstep(0.0, 1.0, d);
+          float lip = exp(-pow((d - 1.05) / 0.18, 2.0));
+          hG += (-pit * pit * 0.0008 + lip * 0.00012);
+          dark = max(dark, lip * 0.8);
+          fresh = max(fresh, pit * 0.6 * wNoise(vec3(q * 9000.0, 2.0)));
+        }
+        float wOxide; float wScr; float wFresh; float wHeight;`
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
         {
           vec3 wp = vWearPos;
-          // Creases: where the surface normal turns fast.
           float crease = clamp(length(fwidth(vNormal)) * 2.5, 0.0, 1.0);
-          float blot = wFbm(wp * ${f(55)});
-          wOxide = smoothstep(1.0 - ${WEAR.oxideAmount.toFixed(3)}, 1.0, blot + 0.25 * wFbm(wp * ${f(260)}));
-          wOxide = clamp(wOxide + crease * ${WEAR.oxideInCreases.toFixed(3)}, 0.0, 1.0);
-          // Scratches in three directions, sparse (masked by a slow noise).
-          float s1 = wScratch(wp + 3.1, vec3(${f(900)}, ${f(40)}, ${f(40)}));
-          float s2 = wScratch(wp + 7.7, vec3(${f(40)}, ${f(30)}, ${f(900)}));
-          float s3 = wScratch(wp.yzx + 1.3, vec3(${f(700)}, ${f(700)}, ${f(35)}));
-          float sMask = smoothstep(0.55, 0.8, wNoise(wp * ${f(30)}));
-          wScr = clamp((s1 + s2 + s3) * sMask, 0.0, 1.0);
-          wPit = smoothstep(0.86, 0.95, wNoise(wp * ${f(1400)}));
-          // Grey-black tarnish (no colour shift), rubbed-bright scratches, dark specks.
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.333)) * 0.25), wOxide * ${WEAR.oxide.toFixed(3)});
+          // A few larger tarnished areas: slow noise, high threshold, soft edges.
+          float big = 0.7 * wNoise(wp * 22.0 + 3.0) + 0.3 * wNoise(wp * 45.0 + 9.0);
+          float area = smoothstep(${(0.6 - WEAR.oxideAreas * 0.4).toFixed(3)}, ${(0.6 - WEAR.oxideAreas * 0.4 + 0.14).toFixed(3)}, big);
+          // Inside an area the tarnish varies gently (no speckles).
+          float inner = 0.55 + 0.45 * wFbm(wp * 160.0);
+          wOxide = clamp(area * (inner + crease * ${WEAR.oxideInCreases.toFixed(3)}), 0.0, 1.0);
+          // Faint fine scratches, only here and there.
+          float s1 = wScratch(wp + 3.1, vec3(900.0, 40.0, 40.0));
+          float s2 = wScratch(wp + 7.7, vec3(40.0, 30.0, 900.0));
+          float sMask = smoothstep(0.6, 0.85, wNoise(wp * 25.0));
+          wScr = clamp((s1 + s2) * sMask, 0.0, 1.0);
+          // Scrapes and knocks, on the outside of the crown only.
+          vec2 sp = vec2(atan(wp.z, wp.x), wp.y);
+          float outside = smoothstep(0.1, 0.5, dot(normalize(vWearNrm.xz + 1e-6), normalize(wp.xz + 1e-6)));
+          float hG = 0.0; float fresh = 0.0; float dark = 0.0;
+          ${gougeCode}
+          ${dentCode}
+          wHeight = hG * outside * ${WEAR.gouges.toFixed(3)};
+          wFresh = fresh * outside * ${WEAR.gouges.toFixed(3)};
+          dark *= outside * ${WEAR.gouges.toFixed(3)};
+          // Grey-black tarnish (no colour shift), faint bright scratches,
+          // bright bared metal in scrapes, dark dirt in dent rims.
+          float grey = dot(diffuseColor.rgb, vec3(0.333));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(grey * 0.25), wOxide * ${WEAR.oxide.toFixed(3)});
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), wScr * ${WEAR.scratches.toFixed(3)});
-          diffuseColor.rgb *= 1.0 - wPit * ${WEAR.pits.toFixed(3)};
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(min(grey * 1.35, 1.0)), wFresh * 0.7);
+          diffuseColor.rgb *= 1.0 - dark * 0.45;
         }`
       )
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + wOxide * 0.35 * ${WEAR.oxide.toFixed(3)} / 0.38 - wScr * 0.15, 0.04, 1.0);`
+        roughnessFactor = clamp(roughnessFactor + wOxide * 0.35 - wScr * 0.12 - wFresh * 0.2, 0.04, 1.0);`
       )
       .replace(
         "#include <metalnessmap_fragment>",
         `#include <metalnessmap_fragment>
-        metalnessFactor = clamp(metalnessFactor - wOxide * 0.3 * ${WEAR.oxide.toFixed(3)} / 0.38, 0.0, 1.0);`
+        metalnessFactor = clamp(metalnessFactor - wOxide * 0.3 + wFresh * 0.15, 0.0, 1.0);`
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        {
+          // Tilt the surface by the scrapes' and dents' depth (bump mapping
+          // from screen-space slopes). Depth is in the crown file's units,
+          // turned into view units by comparing how both change per pixel.
+          vec3 pos = -vViewPosition;
+          vec3 dpx = dFdx(pos); vec3 dpy = dFdy(pos);
+          float k = length(dpx) / max(length(dFdx(vWearPos)), 1e-9);
+          float h = wHeight * k;
+          float dhx = dFdx(h); float dhy = dFdy(h);
+          vec3 r1 = cross(dpy, normal); vec3 r2 = cross(normal, dpx);
+          float det = dot(dpx, r1);
+          vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+          if (abs(det) > 1e-12) normal = normalize(abs(det) * normal - grad);
+        }`
       );
   };
 }
@@ -554,7 +640,7 @@ function DriftingGlobe({
       mat.roughness = PEWTER.roughness;
       mat.envMap = env;
       mat.envMapIntensity = PEWTER.envIntensity;
-      addWear(mat);
+      addWear(mat, mesh.userData.wearMatrix);
       mat.needsUpdate = true;
     });
     return () => {
@@ -916,8 +1002,9 @@ function FitCamera() {
 // nothing lands on the net. Stars are tiny fixed-size dots and sparkles.
 const SKY_DISTANCE = 1500;
 const SKY_FAR = 5000; // camera far plane, so the sky isn't clipped
-const SKY_STAR_COUNT = 401; // small white dots: 30 % fewer than 573
-const SKY_SPARKLE_COUNT = 97; // 30 % fewer than 139
+// Stars: simple thin crosses, like the stars in the shop header drawing.
+// 150 = 70 % fewer than the 498 dots and sparkles before (10 Dec).
+const SKY_CROSS_COUNT = 150;
 // Height range of the sky stars (radians above the scene centre), spread
 // evenly from just above the grid's horizon to the top of the view.
 // No grid any more: the stars fill the whole view, also below the old horizon.
@@ -933,72 +1020,115 @@ function skyPoint(az: number, el: number) {
   ).multiplyScalar(SKY_DISTANCE);
 }
 
+// A simple cross, like the stars in Julia's drawing: the upright a little
+// longer than the crossbar. Two line segments, one unit high.
+function crossGeometry() {
+  return new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, -0.5, 0),
+    new THREE.Vector3(0, 0.5, 0),
+    new THREE.Vector3(-0.36, 0, 0),
+    new THREE.Vector3(0.36, 0, 0),
+  ]);
+}
+
 function SkyField({ progress }: { progress: number }) {
-  const { camera } = useThree();
   const progressRef = React.useRef(progress);
 
   React.useEffect(() => {
     progressRef.current = progress;
   }, [progress]);
 
-  const dotGeometry = React.useMemo(() => {
-    const arr = new Float32Array(SKY_STAR_COUNT * 3);
-    for (let i = 0; i < SKY_STAR_COUNT; i++) {
-      const p = skyPoint((Math.random() * 2 - 1) * 1.3, SKY_EL_MIN + Math.random() * (SKY_EL_MAX - SKY_EL_MIN));
-      arr.set([p.x, p.y, p.z], i * 3);
-    }
-    return new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(arr, 3));
-  }, []);
-
-  const sparkles = React.useMemo(
+  // Mostly small crosses, some medium, a few big ones (sizes in sky units;
+  // about 1.4 units per screen pixel on a laptop).
+  const crosses = React.useMemo(
     () =>
-      Array.from({ length: SKY_SPARKLE_COUNT }, (_, i) => ({
-        pos: skyPoint((Math.random() * 2 - 1) * 1.3, SKY_EL_MIN + Math.random() * (SKY_EL_MAX - SKY_EL_MIN)),
-        size: i < 50 ? 10 + Math.random() * 8 : 6 + Math.random() * 5,
-      })),
-    []
-  );
-  const sparkleGeometry = React.useMemo(
-    () => new THREE.BufferGeometry().setFromPoints(sparkleOutline(1)),
-    []
-  );
-
-  const materials = React.useMemo(
-    () => ({
-      dots: new THREE.PointsMaterial({
-        color: "#ffffff",
-        size: 1.8,
-        sizeAttenuation: false,
-        transparent: true,
-        depthWrite: false,
+      Array.from({ length: SKY_CROSS_COUNT }, () => {
+        const r = Math.random();
+        const size = r < 0.7 ? 7 + Math.random() * 6 : r < 0.95 ? 14 + Math.random() * 8 : 24 + Math.random() * 8;
+        return {
+          pos: skyPoint((Math.random() * 2 - 1) * 1.3, SKY_EL_MIN + Math.random() * (SKY_EL_MAX - SKY_EL_MIN)),
+          size,
+        };
       }),
-      line: new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true }),
-    }),
     []
   );
-
+  const geometry = React.useMemo(crossGeometry, []);
+  const material = React.useMemo(
+    () => new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true }),
+    []
+  );
 
   useFrame(() => {
-    const fade = 1 - THREE.MathUtils.clamp(progressRef.current, 0, 1);
-    materials.dots.opacity = fade;
-    materials.line.opacity = fade;
-    // Turn the discs to face the camera.
+    material.opacity = 1 - THREE.MathUtils.clamp(progressRef.current, 0, 1);
   });
 
   return (
     <group>
-      <points geometry={dotGeometry} material={materials.dots} />
-      {sparkles.map((s, i) => (
-        <lineLoop
-          key={i}
-          geometry={sparkleGeometry}
-          material={materials.line}
-          position={s.pos}
-          scale={s.size}
-        />
+      {crosses.map((c, i) => (
+        // Each cross faces the camera, so it stays an upright cross.
+        <Billboard key={i} position={c.pos}>
+          <lineSegments geometry={geometry} material={material} scale={c.size} />
+        </Billboard>
       ))}
     </group>
   );
+}
+
+// Shooting stars on the home page: about 5-6 a minute, at random times and
+// random places. Each is a thin white streak that slides a short way down
+// across the sky and fades. Drawn as page elements on top of the 3D scene.
+const SHOOTING_PER_MINUTE = 5.5;
+function ShootingStars({ progress }: { progress: number }) {
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const progressRef = React.useRef(progress);
+  React.useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+
+  React.useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let timer = 0;
+    const meanGap = 60000 / SHOOTING_PER_MINUTE;
+    // Random gaps (like raindrops: sometimes two close together, sometimes a
+    // long wait), never closer than 1.5 s.
+    const nextGap = () => Math.max(1500, -Math.log(1 - Math.random()) * meanGap);
+    const launch = () => {
+      const root = rootRef.current;
+      if (root && progressRef.current < 0.5 && document.visibilityState === "visible") {
+        const w = root.clientWidth;
+        const h = root.clientHeight;
+        const len = 110 + Math.random() * 120; // streak length, px
+        const travel = 220 + Math.random() * 260; // how far it slides, px
+        // Down to the left or down to the right, 18-40 degrees below level.
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        const angle = ((18 + Math.random() * 22) * Math.PI) / 180;
+        const x = w * (0.08 + Math.random() * 0.84);
+        const y = h * (0.04 + Math.random() * 0.5);
+        const deg = dir > 0 ? (angle * 180) / Math.PI : 180 - (angle * 180) / Math.PI;
+        const dx = Math.cos(angle) * travel * dir;
+        const dy = Math.sin(angle) * travel;
+        const el = document.createElement("div");
+        el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${len}px;height:1px;transform-origin:100% 50%;pointer-events:none;background:linear-gradient(to right, rgba(255,255,255,0), rgba(255,255,255,0.95));`;
+        root.appendChild(el);
+        const duration = 650 + Math.random() * 550;
+        const base = `translate(${-len}px, 0) `;
+        const anim = el.animate(
+          [
+            { transform: `translate(0px, 0px) ${base}rotate(${deg}deg) scaleX(0.2)`, opacity: 0 },
+            { opacity: 1, offset: 0.2 },
+            { transform: `translate(${dx}px, ${dy}px) ${base}rotate(${deg}deg) scaleX(1)`, opacity: 0 },
+          ],
+          { duration, easing: "ease-in" }
+        );
+        anim.onfinish = () => el.remove();
+      }
+      timer = window.setTimeout(launch, nextGap());
+    };
+    timer = window.setTimeout(launch, nextGap());
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return <div ref={rootRef} aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-[1]" />;
 }
 
 export function StuckholmGlobe({
@@ -1113,6 +1243,7 @@ export function StuckholmGlobe({
       {interactive && (
         <GlobeCursor containerRef={containerRef} interactRef={interactRef} />
       )}
+      {!backgroundOnly && <ShootingStars progress={scrollProgress} />}
       {/* No tone mapping: it would grey out the pure white and darken the ink. */}
       <Canvas
         dpr={[1, 1.5]}
@@ -1306,6 +1437,8 @@ function GlobeCursor({
 // that downward look is added here as a forward tip.
 const HOME_CAM_LOOK_DOWN = Math.atan2(CAM_Y - CAM_TARGET[1], CAM_Z - CAM_TARGET[2]);
 const TOWER_GLOBE_PITCH = GLOBE_BASE_PITCH + HOME_CAM_LOOK_DOWN;
+// How solid the small crown is: 0.5 = 50 % see-through.
+const TOWER_CROWN_OPACITY = 0.5;
 
 // The small globe on the house's left tower (the shop header, see
 // HouseHeader). Same model as the big one on the home page, leaning to the
@@ -1325,7 +1458,7 @@ function TowerGlobeModel() {
       mat.metalness = PEWTER.metalness;
       mat.roughness = PEWTER.roughness;
       mat.envMapIntensity = PEWTER.envIntensity;
-      addWear(mat);
+      addWear(mat, mesh.userData.wearMatrix);
       mat.transparent = false;
       mat.opacity = 1;
     });
@@ -1410,7 +1543,9 @@ export function TowerGlobe() {
       dpr={[1, 1.5]}
       camera={{ position: [0, 0, 8], fov: 40 }} // 8 (was 16): the small crown twice as big
       gl={{ toneMapping: THREE.NoToneMapping, alpha: true }}
-      style={{ background: "transparent" }}
+      // Always 50 % see-through (the whole picture, so the crown's inside
+      // doesn't show through its front).
+      style={{ background: "transparent", opacity: TOWER_CROWN_OPACITY }}
     >
       <ambientLight intensity={1.4} />
       <directionalLight position={[-8, 6, 6]} intensity={2.2} />

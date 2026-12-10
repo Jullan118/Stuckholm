@@ -372,7 +372,8 @@ html.hero-light .home-ink {
   aspect-ratio: var(--full-aspect);
 }
 @media (min-width: 640px) {
-  .house-crop { aspect-ratio: var(--full-aspect); overflow-x: visible; }
+  /* Sides clipped here too, so the corner crown's (empty) box edge never makes the page scroll sideways. */
+  .house-crop { aspect-ratio: var(--full-aspect); overflow-x: clip; }
   .house-crop-inner { width: 100%; margin-left: 0; }
 }
 

@@ -69,7 +69,19 @@ const PORTALS: Portal[] = [
 const HOME_BOX = { x: 500, y: 30, w: 70, h: 150 };
 
 // The small crown in the top right corner (drawing units): also goes home.
-const CROWN_BOX = { x: 1720, y: 10, size: 170 };
+// 10 % bigger than before (170). It sits with the same margin to the top
+// and right edges as the footer text has to the page's edge (the footer's
+// right padding, 1.1378 % of the width). The crown only fills part of its
+// box: its right edge is at about 82 % of the box, its top at about 25 %.
+const CROWN_SIZE = 187;
+const FOOTER_MARGIN = 0.011378; // of the width
+const CROWN_RIGHT_IN_BOX = 0.82;
+const CROWN_TOP_IN_BOX = 0.25;
+const CROWN_BOX = {
+  x: DRAWING_W * (1 - FOOTER_MARGIN) - CROWN_SIZE * CROWN_RIGHT_IN_BOX,
+  y: DRAWING_W * FOOTER_MARGIN - CROWN_SIZE * CROWN_TOP_IN_BOX,
+  size: CROWN_SIZE,
+};
 
 // Phones: the part of the drawing that shows, around the whole castle.
 const MOBILE_CROP = { x: 395, w: 1035 };
@@ -156,7 +168,9 @@ export function HouseHeader({ pathname }: { pathname: string }) {
 
   return (
     <>
-    <header className="house-header relative z-20 w-full select-none">
+    {/* The whole drawing sits 15 px down from the top of the page, for more
+        open sky above it (the corner crown stays where it is). */}
+    <header className="house-header relative z-20 w-full select-none pt-[15px]">
       {/* On phones the view is cropped in around the castle (MOBILE_CROP), so
           the portals are big enough to see and tap; on wider screens the
           whole drawing shows. */}
@@ -193,8 +207,8 @@ export function HouseHeader({ pathname }: { pathname: string }) {
               // Phones show only the middle of the drawing, so there the
               // crown sits in the top right corner of what shows.
               "--crown-left": pctX(CROWN_BOX.x),
-              "--crown-left-phone": pctX(MOBILE_CROP.x + MOBILE_CROP.w - CROWN_BOX.size - 10),
-              top: pctY(CROWN_BOX.y),
+              "--crown-left-phone": pctX(MOBILE_CROP.x + MOBILE_CROP.w * (1 - FOOTER_MARGIN) - CROWN_SIZE * CROWN_RIGHT_IN_BOX),
+              top: `calc(${pctY(CROWN_BOX.y)} - 15px)`,
               width: pctX(CROWN_BOX.size),
               height: pctH(CROWN_BOX.size),
             } as React.CSSProperties
