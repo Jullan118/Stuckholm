@@ -16,9 +16,9 @@ export const BLOB_MODEL_URL: string =
 // nothing simplified. The header's small crown (CROWN_MODEL_URL) is the same
 // crown, simplified, since it is shown tiny.
 export const CROWN_DETAIL_MODEL_URL: string =
-  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-10dec-b.glb";
+  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-10dec.glb";
 export const CROWN_MODEL_URL: string =
-  (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown-small-10dec-b.glb";
+  (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown-small-10dec.glb";
 // Crown width compared with the globe's (1 = as wide as the globe was).
 const CROWN_SIZE = 1.15;
 // Crown look: the globe's grey and see-through, plus darkened creases so the
