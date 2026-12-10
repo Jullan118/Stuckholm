@@ -4,10 +4,19 @@
 // handle from the title: lowercase, spaces become hyphens, unless changed).
 // Clicking a category opens /collections/<handle> and shows its
 // sub-categories under it in the menu.
+export type SubCategory = {
+  label: string;
+  handle: string;
+  // Optional fixed place in the header's stone wall: [course, stone], both
+  // counted from 0 (course 0 = top row, stone 0 = far left). Without it the
+  // names fill the wall in order (see HouseHeader).
+  stone?: [number, number];
+};
+
 export type Category = {
   label: string;
   handle: string;
-  children?: { label: string; handle: string }[];
+  children?: SubCategory[];
 };
 
 export const CONSUME_HANDLE = "all"; // Shopify's built-in "all products" collection
@@ -42,17 +51,21 @@ export const CATEGORIES: Category[] = [
     label: "2ndhand",
     handle: "2nd-all", // /collections/2ndhand redirects here (App.tsx)
     children: [
-      // In Julia's order. Handles are the Shopify collections' own
-      // (the "2nd …" collections).
-      { label: "All", handle: "2nd-all" },
-      { label: "Tops", handle: "2ndhand-tops" },
-      { label: "Bottoms", handle: "2ndhand-bottoms" },
-      { label: "Sweatshirts", handle: "2nd-sweatshirts" },
-      { label: "Jackets", handle: "2ndhand-jackets-1" },
-      { label: "Dresses", handle: "2nd-dresses" },
-      { label: "Shoes", handle: "2nd-shoes" },
-      { label: "Cashmere Corner", handle: "2ndhand-cashmere-corner" },
-      { label: "Accessories", handle: "2nd-accessories" },
+      // Placed stone by stone after Julia's sketch of 10 Dec. The wall has
+      // 8 stones per course; stones 4–5 stay empty, and the first stone of
+      // the second course holds the Filter menu. Handles are the Shopify
+      // collections' own (the "2nd …" collections). The list order is also
+      // the order on phones.
+      { label: "All", handle: "2nd-all", stone: [0, 0] },
+      { label: "Tops", handle: "2ndhand-tops", stone: [0, 1] },
+      { label: "Bottoms", handle: "2ndhand-bottoms", stone: [1, 1] },
+      { label: "Dresses", handle: "2nd-dresses", stone: [0, 2] },
+      { label: "Accessories", handle: "2nd-accessories", stone: [1, 2] },
+      { label: "The rest", handle: "the-rest", stone: [0, 3] },
+      { label: "1st Class", handle: "2nd-1st-class", stone: [0, 6] },
+      { label: "< 299 :-", handle: "2nd-299", stone: [1, 6] },
+      { label: "Cashmere Corner", handle: "2ndhand-cashmere-corner", stone: [0, 7] },
+      { label: "Winter’s coming", handle: "2nd-winters-coming", stone: [1, 7] },
     ],
   },
 ];

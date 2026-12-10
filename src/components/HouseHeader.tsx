@@ -259,10 +259,12 @@ export function HouseHeader({ pathname }: { pathname: string }) {
             // split them evenly over the two.
             const cellsPerRow = WALL_CELLS.length - 1;
             const perRow = subs.length > cellsPerRow ? cellsPerRow : Math.max(Math.ceil(subs.length / 2), Math.min(subs.length, 5));
-            const row = Math.floor(i / perRow);
-            // The first stone of the second course holds the sort menu, so
-            // names in that course start one stone further right.
-            const col = (i % perRow) + (row === 1 && hasFilter ? 1 : 0);
+            // A sub-category with its own stone goes there; the others fill
+            // the wall in order. The first stone of the second course holds
+            // the sort menu, so names in that course start one stone further
+            // right.
+            const row = child.stone ? child.stone[0] : Math.floor(i / perRow);
+            const col = child.stone ? child.stone[1] : (i % perRow) + (row === 1 && hasFilter ? 1 : 0);
             if (row > 1 || col >= cellsPerRow) return null;
             const left = WALL_CELLS[col];
             const right = WALL_CELLS[col + 1];
