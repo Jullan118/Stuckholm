@@ -199,9 +199,24 @@ export function ExhibitionRoom({ show }: { show: Exhibition }) {
     let lastY = 0;
     let yaw = 0;
     let pitch = 0;
+    let dragDistance = 0;
     const ROTATE_SPEED = 0.0035;
     const PITCH_LIMIT = Math.PI / 2 - 0.15;
+    // Intro sway (10 Dec): the camera turns slowly left and right for a few
+    // seconds when the page opens, so it is clear the room is 3D. Any drag or
+    // key stops it, keeping wherever it had turned to.
+    const INTRO = { delay: 0.8, length: 4.5, amount: 0.32 };
+    let introOn = true;
+    let introStart = -1;
+    let introOffset = 0;
+    const stopIntro = () => {
+      if (!introOn) return;
+      introOn = false;
+      yaw += introOffset;
+      introOffset = 0;
+    };
     const down = (e: PointerEvent) => {
+      stopIntro();
       canvas.setPointerCapture(e.pointerId);
       dragging = true;
       lastX = e.clientX;
@@ -217,6 +232,8 @@ export function ExhibitionRoom({ show }: { show: Exhibition }) {
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
       setMoved(true);
+      dragDistance += Math.abs(e.movementX) + Math.abs(e.movementY);
+      if (dragDistance > 40) setHintGone(true);
     };
     const up = () => {
       dragging = false;
@@ -244,6 +261,7 @@ export function ExhibitionRoom({ show }: { show: Exhibition }) {
       const action = KEY_MAP[e.code];
       const typing = (e.target as HTMLElement | null)?.closest?.("input, textarea, select");
       if (!action || !onScreen || typing) return;
+      stopIntro();
       keys.add(action);
       setMoved(true);
       setHintGone(true);
@@ -297,6 +315,17 @@ export function ExhibitionRoom({ show }: { show: Exhibition }) {
       raf = requestAnimationFrame(tick);
       const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
+      if (introOn) {
+        if (introStart < 0) introStart = now / 1000;
+        const t = now / 1000 - introStart - INTRO.delay;
+        if (t > 0) {
+          const k = Math.min(t / INTRO.length, 1);
+          // left, right, back to the middle, eased in and out
+          introOffset = INTRO.amount * Math.sin(k * Math.PI * 2) * Math.sin(k * Math.PI);
+          camera.rotation.y = yaw + introOffset;
+          if (k >= 1) stopIntro();
+        }
+      }
       walk(dt);
       renderer.render(scene, camera);
     };
@@ -335,19 +364,26 @@ export function ExhibitionRoom({ show }: { show: Exhibition }) {
         {show.title}
       </h1>
       <div
-        className="absolute bottom-10 left-1/2 -translate-x-1/2 text-center pointer-events-none transition-opacity duration-500 w-[calc(100%-40px)] sm:w-auto sm:whitespace-nowrap"
+        className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none transition-opacity duration-700"
         style={{
           fontFamily: LABEL_FONT,
-          fontSize: 15,
-          lineHeight: 1.6,
-          letterSpacing: "0.06em",
-          fontWeight: 400,
-          color: "rgba(255,255,255,0.85)",
+          color: "rgba(255,255,255,0.9)",
           opacity: hintGone ? 0 : 1,
+          textShadow: "0 0 12px rgba(0,0,0,0.9)",
         }}
       >
-        <div style={{ letterSpacing: "0.14em" }}>virtual exhibition</div>
-        <div>drag on screen to look around · arrow keys or wasd to walk through the room</div>
+        <div className="exhibit-drag-hint" aria-hidden="true">
+          <span className="exhibit-drag-arrow">⟵</span>
+          <span className="exhibit-drag-dot" />
+          <span className="exhibit-drag-arrow">⟶</span>
+        </div>
+        <div style={{ fontSize: 20, letterSpacing: "0.08em", marginTop: 14 }}>drag to look around</div>
+        <div className="hidden [@media(hover:hover)]:block" style={{ fontSize: 15, letterSpacing: "0.06em", marginTop: 4, opacity: 0.75 }}>
+          arrow keys or wasd to walk
+        </div>
+        <div className="absolute bottom-10 left-1/2 -translate-x-1/2" style={{ fontSize: 15, letterSpacing: "0.14em", opacity: 0.85 }}>
+          virtual exhibition
+        </div>
       </div>
     </div>
   );

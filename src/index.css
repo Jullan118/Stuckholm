@@ -367,3 +367,33 @@ html.hero-light .home-ink {
   height: 100vh;
   height: 100lvh;
 }
+
+/* Exhibit (10 Dec): the "drag to look around" hint in the middle of the room —
+   a fingertip dot sliding between two arrows. */
+.exhibit-drag-hint {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 64px;
+  font-size: 28px;
+  line-height: 1;
+}
+.exhibit-drag-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.25);
+  animation: exhibit-drag 2.4s ease-in-out infinite;
+}
+@keyframes exhibit-drag {
+  0%, 100% { transform: translateX(-30px); }
+  50% { transform: translateX(30px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .exhibit-drag-dot { animation: none; }
+}
