@@ -83,6 +83,8 @@ const CROWN_TOP_IN_BOX = 0.25;
 // Nudged a little left and down from there (Julia, 10 Dec): drawing units,
 // about 40 px left and 12 px down on a laptop screen.
 const CROWN_NUDGE = { left: 52, down: 16 };
+// Phones: the crown 30 % bigger and a little further in from the right.
+const CROWN_PHONE = { scale: 1.3, left: 70 };
 const CROWN_BOX = {
   x: DRAWING_W * (1 - FOOTER_MARGIN) - CROWN_SIZE * CROWN_RIGHT_IN_BOX - CROWN_NUDGE.left,
   y: DRAWING_W * FOOTER_MARGIN - CROWN_SIZE * CROWN_TOP_IN_BOX + CROWN_NUDGE.down,
@@ -213,10 +215,14 @@ export function HouseHeader({ pathname }: { pathname: string }) {
               // Phones show only the middle of the drawing, so there the
               // crown sits in the top right corner of what shows.
               "--crown-left": pctX(CROWN_BOX.x),
-              "--crown-left-phone": pctX(MOBILE_CROP.x + MOBILE_CROP.w * (1 - FOOTER_MARGIN) - CROWN_SIZE * CROWN_RIGHT_IN_BOX - CROWN_NUDGE.left),
+              "--crown-left-phone": pctX(
+                MOBILE_CROP.x + MOBILE_CROP.w * (1 - FOOTER_MARGIN) - CROWN_SIZE * CROWN_PHONE.scale * CROWN_RIGHT_IN_BOX - CROWN_PHONE.left
+              ),
+              "--crown-w": pctX(CROWN_BOX.size),
+              "--crown-h": pctH(CROWN_BOX.size),
+              "--crown-w-phone": pctX(CROWN_BOX.size * CROWN_PHONE.scale),
+              "--crown-h-phone": pctH(CROWN_BOX.size * CROWN_PHONE.scale),
               top: `calc(${pctY(CROWN_BOX.y)} - 15px)`,
-              width: pctX(CROWN_BOX.size),
-              height: pctH(CROWN_BOX.size),
             } as React.CSSProperties
           }
         >
@@ -334,7 +340,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
 
     {/* Phones: the sub-categories in a row under the house. */}
     {subs.length > 0 && (
-      <nav className="sm:hidden relative z-20 w-full flex flex-wrap justify-center gap-x-5 gap-y-2 px-4 pt-3 pb-4">
+      <nav className="sm:hidden relative z-20 w-full flex flex-wrap justify-start gap-x-5 gap-y-2 px-4 pt-3 pb-4">
         {subs.map((child) => {
           const active = routeHandle === child.handle;
           return (
@@ -353,7 +359,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
             handle={routeHandle}
             sort={sort}
             onChange={setSort}
-            className="basis-full text-center font-cormorant text-black label-size leading-none pt-1"
+            className="basis-full text-left font-cormorant text-black label-size leading-none pt-1"
           />
         )}
       </nav>

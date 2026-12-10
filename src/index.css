@@ -341,7 +341,21 @@ html.hero-light .home-ink {
 }
 
 /* The small crown in the shop header's top right corner (see HouseHeader). */
-.house-crown { left: var(--crown-left-phone); }
+.house-crown { left: var(--crown-left-phone); width: var(--crown-w-phone); height: var(--crown-h-phone); }
 @media (min-width: 640px) {
-  .house-crown { left: var(--crown-left); }
+  .house-crown { left: var(--crown-left); width: var(--crown-w); height: var(--crown-h); }
+}
+/* Phones: thinner lines in the house drawing and its portals (a phone's
+   1 px is 2-3 screen dots, which looked heavy). */
+@media (max-width: 639px) {
+  .house-svg path,
+  .house-svg line,
+  .house-svg polygon,
+  .house-svg polyline,
+  .house-portal-art path,
+  .house-portal-art line,
+  .house-portal-art polygon,
+  .house-portal-art polyline {
+    stroke-width: 0.5px !important;
+  }
 }

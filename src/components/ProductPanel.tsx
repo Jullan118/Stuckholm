@@ -169,8 +169,8 @@ function PanelContent({ product }: { product: ShopProduct }) {
           pictures scroll. */}
       {/* Left column, with a thin line to the pictures, like the grid lines
           on the product list. */}
-      <div className="relative w-full md:w-[38%] lg:w-[32%] shrink-0 md:border-r-[0.75px] md:border-black/20">
-        <div className="md:sticky md:top-0 p-6 md:p-10 pt-14 md:pt-[4.5rem] flex flex-col gap-6 text-left">
+      <div className="relative order-2 md:order-none w-full md:w-[38%] lg:w-[32%] shrink-0 md:border-r-[0.75px] md:border-black/20">
+        <div className="md:sticky md:top-0 p-6 md:p-10 pt-4 md:pt-[4.5rem] flex flex-col gap-6 text-left">
           {/* Name (left) and price (right) on one row, white on black, as if
               struck over with a black marker. */}
           <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 -mb-2 text-lg sm:text-xl leading-snug">
@@ -213,7 +213,8 @@ function PanelContent({ product }: { product: ShopProduct }) {
       {/* Right: a carousel. One big picture that always fits on the screen,
           arrows to flip, and small thumbnails just under it. Click the big
           picture to see it larger. */}
-      <div className="relative w-full md:flex-1 md:sticky md:top-0 md:h-screen flex flex-col gap-3 px-6 pb-8 md:p-6 min-w-0">
+      {/* Phones: the pictures come first, the text under them (Julia, 10 Dec). */}
+      <div className="relative order-1 md:order-none w-full md:flex-1 md:sticky md:top-0 md:h-screen flex flex-col gap-3 px-6 pt-14 pb-2 md:p-6 min-w-0">
         {images.length > 0 ? (
           <>
             <div className="relative flex-1 min-h-0 flex items-center justify-center">
