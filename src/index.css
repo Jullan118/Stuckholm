@@ -24,13 +24,16 @@ html.hero-light .home-ink {
 }
 
 
-/* Glitch on the home globe: every 20 s, for 0.3 s, the scene (globe, grid and
-   stars) turns strongly blue, jerks sideways in big steps, splits into blue
-   and red edges, and gets fine scan lines and bright streaks, like a broken
-   video signal. The 20 s cycle is split into percentages: 1.5 % = 0.3 s. */
+/* Glitch on the home crown: every 15 s, for 0.4 s the scene (crown, stars, and S:t
+   Erik's face, which shows under the crown) turns strongly blue, jerks
+   sideways in big steps, splits into blue and red edges, and gets fine scan
+   lines and bright streaks, like a broken video signal; the scan lines fade
+   out over another 0.53 s. Behind the crown the 3D scene draws a blue
+   signal-fault picture at the same time. StuckholmGlobe adds .is-glitching every 15 s, from
+   the same clock that shows the face, so they come at exactly the same time.
+   (Percentages: 0.93 s in all; 42.86 % = 0.4 s.) */
 .stuck-glitch {
   position: relative;
-  animation: stuck-glitch 20s linear infinite;
 }
 /* Strong blue wash over the whole scene. */
 .stuck-glitch::after {
@@ -41,7 +44,6 @@ html.hero-light .home-ink {
   opacity: 0;
   background: rgb(35, 110, 255);
   mix-blend-mode: color;
-  animation: stuck-glitch-tint 20s linear infinite;
 }
 /* Fine scan lines and bright streaks across the whole width. */
 .stuck-glitch::before {
@@ -61,86 +63,47 @@ html.hero-light .home-ink {
     transparent 18px,
     transparent 30px
   );
-
   mix-blend-mode: screen;
-  animation: stuck-glitch-scan 20s linear infinite;
 }
+.stuck-glitch.is-glitching { animation: stuck-glitch 0.93s linear; }
+.stuck-glitch.is-glitching::after { animation: stuck-glitch-tint 0.93s linear; }
+.stuck-glitch.is-glitching::before { animation: stuck-glitch-scan 0.93s linear; }
 @keyframes stuck-glitch {
-  0%, 5% {
-    transform: translateX(0);
-    filter: none;
-  }
-  5.1% {
+  0% { transform: translateX(0); filter: none; }
+  2.86% {
     transform: translateX(26px);
     filter: drop-shadow(8px 0 0 rgba(0, 120, 255, 1)) drop-shadow(-8px 0 0 rgba(255, 40, 90, 0.8));
   }
-  5.4% {
+  11.43% {
     transform: translateX(-20px);
     filter: drop-shadow(8px 0 0 rgba(0, 120, 255, 1)) drop-shadow(-8px 0 0 rgba(255, 40, 90, 0.8));
   }
-  5.7% {
+  20% {
     transform: translateX(14px);
     filter: drop-shadow(-6px 0 0 rgba(0, 120, 255, 1)) drop-shadow(6px 0 0 rgba(255, 40, 90, 0.8));
   }
-  6% {
+  28.57% {
     transform: translateX(-9px);
     filter: drop-shadow(8px 0 0 rgba(0, 120, 255, 1)) drop-shadow(-8px 0 0 rgba(255, 40, 90, 0.8));
   }
-  6.3% {
-    transform: translateX(4px);
-    filter: none;
-  }
-  6.5%, 100% {
-    transform: translateX(0);
-    filter: none;
-  }
+  37.14% { transform: translateX(4px); filter: none; }
+  42.86%, 100% { transform: translateX(0); filter: none; }
 }
 @keyframes stuck-glitch-tint {
-  0%, 5% {
-    opacity: 0;
-  }
-  5.1%, 5.4% {
-    opacity: 0.55;
-  }
-  5.7%, 6% {
-    opacity: 0.4;
-  }
-  6.1%, 6.3% {
-    opacity: 0.55;
-  }
-  6.5%, 100% {
-    opacity: 0;
-  }
+  0% { opacity: 0; }
+  2.86%, 11.43% { opacity: 0.55; }
+  20%, 28.57% { opacity: 0.4; }
+  31.43%, 37.14% { opacity: 0.55; }
+  42.86%, 100% { opacity: 0; }
 }
 @keyframes stuck-glitch-scan {
-  0%, 5% {
-    opacity: 0;
-    background-position: 0 0;
-  }
-  5.1% {
-    opacity: 1;
-    background-position: 0 40px;
-  }
-  5.4% {
-    opacity: 0.8;
-    background-position: 0 -30px;
-  }
-  5.7% {
-    opacity: 1;
-    background-position: 0 20px;
-  }
-  6.3% {
-    opacity: 0.7;
-    background-position: 0 -10px;
-  }
-  6.5% {
-    opacity: 0.5;
-    background-position: 0 6px;
-  }
-  8.5%, 100% {
-    opacity: 0;
-    background-position: 0 0;
-  }
+  0% { opacity: 0; background-position: 0 0; }
+  2.86% { opacity: 1; background-position: 0 40px; }
+  11.43% { opacity: 0.8; background-position: 0 -30px; }
+  20% { opacity: 1; background-position: 0 20px; }
+  37.14% { opacity: 0.7; background-position: 0 -10px; }
+  42.86% { opacity: 0.5; background-position: 0 6px; }
+  100% { opacity: 0; background-position: 0 0; }
 }
 
 /* The blackletter display font, used for the wordmark in the header and for

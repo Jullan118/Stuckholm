@@ -322,15 +322,24 @@ const SHOW_TEXT_RING = false;
 // turns to black and white TV static for a moment. The crown stays where it
 // is, on top, and S:t Erik's face (Julia's drawing) shows under it, as if he
 // wears the crown. Times in seconds.
-const GLITCH = { every: 20, start: 1, duration: 0.8 };
-// Which glitch the home page uses: "blue" (the earlier one: blue wash, red and
-// blue edges, sideways jerks, in index.css) or "static" (TV static with S:t
-// Erik's face). Julia went back to "blue" on 10 Dec to compare.
+// Which glitch the home page uses: "blue" (blue wash, red and blue edges,
+// sideways jerks, in index.css) or "static" (TV static). S:t Erik's face
+// shows under the crown in both. Julia chose "blue" with the face on 10 Dec.
 const GLITCH_STYLE: "blue" | "static" = "blue";
+// Times in seconds. The blue glitch's strong part is 0.3 s (its scan lines
+// fade out over 0.4 s more, see index.css); the face shows for that 0.3 s.
+// Blue: every 15 s for 0.4 s (Julia, 10 Dec), with the blue signal-fault picture behind the crown (Julia's
+// reference of 10 Dec: blocky blue pixel faults, scan lines, a bright cyan
+// band across the middle) and the CSS blue wash and jerks on top.
+const GLITCH = GLITCH_STYLE === "blue" ? { every: 15, start: 1, duration: 0.4 } : { every: 20, start: 1, duration: 0.8 };
 // The face's size and place: width compared with the crown's, and how far
 // (as a share of the crown's height) its top reaches up behind the band.
 const FACE = { widthOfCrown: 0.82, tuckUnderBand: 0.06 };
 // How far into the glitch we are (0-1), or -1 when there is no glitch.
+// Seconds since the latest glitch started (-1 before the first one).
+function glitchPhaseRaw(t: number) {
+  return t < GLITCH.start ? -1 : (t - GLITCH.start) % GLITCH.every;
+}
 function glitchPhase(t: number) {
   const p = (t - GLITCH.start) % GLITCH.every;
   return p >= 0 && p < GLITCH.duration ? p / GLITCH.duration : -1;
@@ -576,10 +585,12 @@ function DriftingGlobe({
   scrollProgress,
   dragRef,
   interactRef,
+  glitchBoxRef,
 }: {
   scrollProgress: number;
   dragRef: React.MutableRefObject<DragState>;
   interactRef: React.MutableRefObject<InteractState>;
+  glitchBoxRef?: React.RefObject<HTMLDivElement>;
 }) {
   const groupRef = React.useRef<THREE.Group>(null);
   const ringRef = React.useRef<THREE.Group>(null);
@@ -795,7 +806,19 @@ function DriftingGlobe({
     if (faceRef.current) faceRef.current.quaternion.copy(group.quaternion).invert();
     // The face shows only during the glitch (and flickers with it).
     const gp = glitchPhase(state.clock.elapsedTime);
-    face.material.opacity = GLITCH_STYLE === "static" && gp >= 0.08 && fade > 0.4 ? glitchFlicker(state.clock.elapsedTime) : 0;
+    face.material.opacity =
+      fade > 0.4 && (GLITCH_STYLE === "blue" ? gp >= 0 : gp >= 0.08 && glitchFlicker(state.clock.elapsedTime) > 0) ? 1 : 0;
+    // The blue glitch (CSS on the page around the scene) starts on the same
+    // clock, so the face and the blue come together.
+    const box = glitchBoxRef?.current;
+    if (box && GLITCH_STYLE === "blue") {
+      const on = gp >= 0 && fade > 0.4;
+      if (on && !box.classList.contains("is-glitching")) box.classList.add("is-glitching");
+      // Taken off well after its 0.93 s, so it can start again next time.
+      if (!on && box.classList.contains("is-glitching") && glitchPhaseRaw(state.clock.elapsedTime) > 1.3) {
+        box.classList.remove("is-glitching");
+      }
+    }
 
     // The letter ring has no spin of its own: it turns with the globe, in the
     // same direction and speed, and follows drag too.
@@ -1121,7 +1144,7 @@ function crossGeometry() {
 // The glitch's TV static: black and white grain over the whole screen,
 // fresh every frame, with a few brighter bands rolling down, like an old TV
 // with no signal. Drawn over the sky but under the crown and the face.
-function TvStatic({ progress }: { progress: number }) {
+function TvStatic({ progress, look }: { progress: number; look: "blue" | "static" }) {
   const progressRef = React.useRef(progress);
   React.useEffect(() => {
     progressRef.current = progress;
@@ -1134,7 +1157,47 @@ function TvStatic({ progress }: { progress: number }) {
         fragmentShader: `
           uniform float uTime; uniform float uOpacity; uniform vec2 uRes;
           float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+          float vn(vec2 p) {
+            vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+          }
+          vec3 blueFault() {
+            vec2 px = gl_FragCoord.xy;
+            vec2 uv = px / uRes;
+            // The picture jumps to a new state about 16 times a second.
+            float f = floor(uTime * 16.0);
+            // Big soft light and dark clouds, drifting.
+            float cloud = vn(px / 220.0 + vec2(f * 0.37, f * 0.11)) * 0.6 + vn(px / 90.0 - f * 0.23) * 0.4;
+            // Fine grain stretched sideways (4 x 2 px).
+            float grain = h(floor(px / vec2(4.0, 2.0)) + f * 13.0);
+            vec3 dark = vec3(0.06, 0.14, 0.36);
+            vec3 base = vec3(0.24, 0.45, 0.88);
+            vec3 light = vec3(0.62, 0.86, 1.0);
+            vec3 cyan = vec3(0.65, 1.0, 1.0);
+            vec3 c = mix(dark, base, smoothstep(0.15, 0.75, cloud));
+            c = mix(c, light, grain * 0.35 * cloud);
+            // A bright cyan band across the middle, wavering.
+            float by = 0.5 + 0.05 * sin(uTime * 3.1) + 0.02 * (h(vec2(f, 3.0)) - 0.5);
+            float band = exp(-pow((uv.y - by) / 0.1, 2.0)) * (0.55 + 0.45 * vn(vec2(px.x / 260.0 + f, 1.0)));
+            c = mix(c, cyan, band * (0.55 + 0.35 * grain));
+            // Blocky pixel faults: rows of random height, cut into pieces of
+            // random width; a few pieces dark, a few bright.
+            float rowH = 8.0 + 14.0 * h(vec2(floor(px.y / 22.0), f));
+            float row = floor(px.y / rowH);
+            float cellW = 30.0 + 110.0 * h(vec2(row, f + 5.0));
+            vec2 cell = vec2(floor((px.x + 57.0 * h(vec2(row, f))) / cellW), row);
+            float r = h(cell + f * 7.0);
+            if (r > 0.93) c = mix(c, dark * 0.5, 0.8);
+            else if (r < 0.04) c = mix(c, light, 0.7);
+            else if (r < 0.08) c = mix(c, base * 1.15, 0.6);
+            // Fine scan lines.
+            c *= mod(px.y, 3.0) < 1.0 ? 0.72 : 1.0;
+            // Darker towards the edges and the right side.
+            c *= 1.0 - 0.35 * smoothstep(0.55, 1.0, uv.x) - 0.25 * pow(abs(uv.y - 0.5) * 2.0, 3.0);
+            return c;
+          }
           void main() {
+            if (${look === "blue" ? "true" : "false"}) { gl_FragColor = vec4(blueFault(), uOpacity); return; }
             // Grains about 2 px big, new every frame.
             vec2 cell = floor(gl_FragCoord.xy / 2.0);
             float f = floor(uTime * 30.0);
@@ -1151,14 +1214,14 @@ function TvStatic({ progress }: { progress: number }) {
         depthTest: false,
         depthWrite: false,
       }),
-    []
+    [look]
   );
   useFrame((state) => {
     const t = state.clock.elapsedTime;
     const gp = glitchPhase(t);
     const fade = 1 - THREE.MathUtils.clamp(progressRef.current, 0, 1);
     material.uniforms.uTime.value = t;
-    material.uniforms.uOpacity.value = gp >= 0 && fade > 0.4 ? glitchFlicker(t) : 0;
+    material.uniforms.uOpacity.value = gp >= 0 && fade > 0.4 ? (look === "blue" ? 1 : glitchFlicker(t)) : 0;
     material.uniforms.uRes.value.set(state.gl.domElement.width, state.gl.domElement.height);
   });
   return (
@@ -1398,14 +1461,14 @@ export function StuckholmGlobe({
         <directionalLight position={[180, 12, -90]} intensity={HOME_LIGHT.rim} />
         <SceneBackground progress={scrollProgress} />
         <SkyField progress={scrollProgress} />
-        {!backgroundOnly && GLITCH_STYLE === "static" && <TvStatic progress={scrollProgress} />}
+        {!backgroundOnly && <TvStatic progress={scrollProgress} look={GLITCH_STYLE} />}
         <FitCamera />
         {!backgroundOnly && (
           <ModelErrorBoundary>
             {/* Own loading boundary: sky and grid show at once, the crown
                 appears when its file has loaded. */}
             <React.Suspense fallback={null}>
-              <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} />
+              <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchBoxRef={containerRef} />
             </React.Suspense>
           </ModelErrorBoundary>
         )}
