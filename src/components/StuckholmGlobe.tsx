@@ -754,13 +754,63 @@ function DriftingGlobe({
       texture.needsUpdate = true;
     };
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sterikFaceSvg)}`;
-    const material = new THREE.MeshBasicMaterial({
-      map: texture,
-      transparent: true,
-      opacity: 0,
-      alphaTest: 0.5,
+    // Baked into the blue glitch: drawn in the glitch's own blues (white
+    // becomes pale cyan, black deep navy), with scan lines and grain, rows
+    // that jump sideways, red and blue split edges, and blocky pixel faults
+    // that break him up, all changing about 16 times a second like the
+    // signal fault behind him. ("static" glitch: plain black and white.)
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        map: { value: texture },
+        opacity: { value: 0 },
+        uTime: { value: 0 },
+        uBlue: { value: GLITCH_STYLE === "blue" ? 1 : 0 },
+      },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform sampler2D map; uniform float opacity; uniform float uTime; uniform float uBlue;
+        varying vec2 vUv;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main() {
+          if (opacity <= 0.0) discard;
+          vec2 uv = vUv;
+          float f = floor(uTime * 16.0);
+          if (uBlue > 0.5) {
+            // Some rows (bands of the face) jump sideways.
+            float row = floor(uv.y * 34.0);
+            if (h(vec2(row, f)) > 0.78) uv.x += (h(vec2(row, f + 1.0)) - 0.5) * 0.09;
+          }
+          vec4 tex = texture2D(map, uv);
+          if (tex.a < 0.5) discard;
+          float lum = tex.r;
+          if (uBlue < 0.5) { gl_FragColor = vec4(vec3(lum), 1.0); return; }
+          vec2 px = gl_FragCoord.xy;
+          // Pixel-fault blocks: a few dropped out, a few dark, a few bright.
+          float rowH = 6.0 + 12.0 * h(vec2(floor(px.y / 18.0), f));
+          float brow = floor(px.y / rowH);
+          float cellW = 20.0 + 70.0 * h(vec2(brow, f + 5.0));
+          float r = h(vec2(floor(px.x / cellW), brow) + f * 7.0);
+          if (r > 0.965) discard;
+          vec3 navy = vec3(0.04, 0.1, 0.3);
+          vec3 pale = vec3(0.68, 0.9, 1.0);
+          vec3 c = mix(navy, pale, lum);
+          // Red and blue split edges where the drawing changes from light to dark.
+          float lumR = texture2D(map, uv + vec2(0.008, 0.0)).r;
+          float lumB = texture2D(map, uv - vec2(0.008, 0.0)).r;
+          c.r += (lum - lumR) * 0.5;
+          c.b += (lum - lumB) * 0.6;
+          if (r > 0.92) c *= 0.45;
+          else if (r < 0.05) c = mix(c, vec3(0.75, 1.0, 1.0), 0.6);
+          // Grain and scan lines, like the rest of the picture.
+          c *= 0.85 + 0.3 * h(floor(px / vec2(4.0, 2.0)) + f * 13.0);
+          c *= mod(px.y, 3.0) < 1.0 ? 0.72 : 1.0;
+          gl_FragColor = vec4(c, 1.0);
+        }`,
       side: THREE.DoubleSide,
       toneMapped: false,
+      // In the transparent pass, so it is drawn after the signal fault
+      // behind it (renderOrder 1) and before the crown (3).
+      transparent: true,
     });
     const crownH = box.max.y - box.min.y;
     return {
@@ -806,7 +856,8 @@ function DriftingGlobe({
     if (faceRef.current) faceRef.current.quaternion.copy(group.quaternion).invert();
     // The face shows only during the glitch (and flickers with it).
     const gp = glitchPhase(state.clock.elapsedTime);
-    face.material.opacity =
+    face.material.uniforms.uTime.value = state.clock.elapsedTime;
+    face.material.uniforms.opacity.value =
       fade > 0.4 && (GLITCH_STYLE === "blue" ? gp >= 0 : gp >= 0.08 && glitchFlicker(state.clock.elapsedTime) > 0) ? 1 : 0;
     // The blue glitch (CSS on the page around the scene) starts on the same
     // clock, so the face and the blue come together.
