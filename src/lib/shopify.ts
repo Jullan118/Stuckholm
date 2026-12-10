@@ -44,6 +44,7 @@ export const PRODUCT_FIELDS = `
   handle
   title
   description
+  descriptionHtml
   vendor
   tags
   createdAt
@@ -81,6 +82,9 @@ export type ShopifyProduct = {
   handle: string;
   title: string;
   description: string;
+  // The same text with its paragraphs and blank lines (Shopify's plain
+  // "description" drops them); see descriptionText in shopProducts.ts.
+  descriptionHtml: string;
   vendor: string;
   tags: string[];
   createdAt: string;

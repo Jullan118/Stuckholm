@@ -44,6 +44,29 @@ function parseSizeGuide(
   return { rows, note, drawing };
 }
 
+// The product text as Julia wrote it in Shopify, one line per paragraph,
+// with her blank lines kept (an empty paragraph becomes an empty line), so
+// the product page can show it with whitespace-pre-line. Text only: no
+// formatting or links from the HTML are used.
+export function descriptionText(html: string | null | undefined): string | null {
+  if (!html || typeof DOMParser === "undefined") return null;
+  const marked = html
+    // An empty paragraph (Shopify writes <p><br></p> or <p>&nbsp;</p>) is a blank line.
+    .replace(/<p[^>]*>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, "\u0000")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "• ");
+  const text = new DOMParser().parseFromString(marked, "text/html").body.textContent ?? "";
+  const out = text
+    .replace(/\u00a0/g, " ")
+    .replace(/\u0000/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(/\s+$/g, "").replace(/^[ \t]+/g, ""))
+    .join("\n")
+    .replace(/^\n+|\n+$/g, "");
+  return out || null;
+}
+
 export type ShopProduct = CommerceProduct & {
   variantImages: Record<string, string>; // variant id -> image url
   description: string;
@@ -140,7 +163,7 @@ export function productFromShopify(p: ShopifyProduct): ShopProduct {
             price: null,
           },
         ],
-    description: p.description,
+    description: descriptionText(p.descriptionHtml) ?? p.description,
     vendor: p.vendor,
     minPrice: prices[0]?.amount ?? null,
     sizeGuide: parseSizeGuide(p.sizeGuide?.reference ?? null),
