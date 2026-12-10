@@ -24,7 +24,7 @@ html.hero-light .home-ink {
 }
 
 
-/* Glitch on the home crown: every 8 s (the first after 15 s), for 0.4 s the scene (crown, stars, and S:t
+/* Glitch on the home crown: every 8 s (the first after 8 s), for 0.4 s the scene (crown, stars, and S:t
    Erik's face, which shows under the crown) turns strongly blue, jerks
    sideways in big steps, splits into blue and red edges, and gets fine scan
    lines and bright streaks, like a broken video signal; the scan lines fade

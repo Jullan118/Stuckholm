@@ -4,7 +4,7 @@ import sceneSvg from "@/assets/house6/scene.svg?raw";
 import castleSvg from "@/assets/house6/castle.svg?raw";
 import firsthandSvg from "@/assets/house6/firsthand.svg?raw";
 import secondhandSvg from "@/assets/house6/secondhand.svg?raw";
-import artworkSvg from "@/assets/house6/artwork.svg?raw";
+import artistSvg from "@/assets/house6/artist.svg?raw";
 import uc1Svg from "@/assets/house6/uc1.svg?raw";
 import uc2Svg from "@/assets/house6/uc2.svg?raw";
 import debtSvg from "@/assets/house6/debt.svg?raw";
@@ -16,7 +16,7 @@ import { TowerGlobe } from "@/components/StuckholmGlobe";
 // The shop header (every page except home), from Julia's drawing of 9 Dec
 // (nytthusoså.svg): the castle with its tall tower, bare trees, hills and a
 // town far off, stars in the sky, the castle on its plinth, and a stone wall
-// in front. The portals are the menu: 1st hand, 2nd hand and Art work open
+// in front. The portals are the menu: 1st hand, 2nd hand and Makers open
 // their collection and grow to 1.25x on hover; the two "under construction"
 // portals rock on hover; "settle your debt" (with the basket) opens the cart
 // and rattles on hover. The crowns on top of the tower go home.
@@ -59,7 +59,9 @@ type Portal = {
 const PORTALS: Portal[] = [
   { key: "firsthand", label: "1st hand", svg: firsthandSvg, x: 660, y: 545, w: 113, h: 200, handle: FIRSTHAND_HANDLE },
   { key: "secondhand", label: "2nd hand", svg: secondhandSvg, x: 808, y: 550, w: 106, h: 195, handle: "2nd-all" },
-  { key: "artwork", label: "Art work", svg: artworkSvg, x: 950, y: 535, w: 98, h: 210, handle: "artwork" },
+  // "Makers" (Julia's drawing of 10 Dec, makersport.svg; replaces "Art work"): same height,
+  // centre and floor as the old portal; still opens the artwork collection.
+  { key: "makers", label: "Makers", svg: artistSvg, x: 941.8, y: 535, w: 114.4, h: 210, handle: "artwork" },
   { key: "uc1", label: "Under construction", svg: uc1Svg, x: 1072, y: 535, w: 90, h: 210, construction: true },
   { key: "uc2", label: "Under construction", svg: uc2Svg, x: 1197, y: 535, w: 87, h: 210, construction: true },
   { key: "debt", label: "Settle your debt (cart)", svg: debtSvg, x: 1285, y: 590, w: 101, h: 155, cart: true },
@@ -77,9 +79,12 @@ const CROWN_SIZE = 187;
 const FOOTER_MARGIN = 0.011378; // of the width
 const CROWN_RIGHT_IN_BOX = 0.82;
 const CROWN_TOP_IN_BOX = 0.25;
+// Nudged a little left and down from there (Julia, 10 Dec): drawing units,
+// about 40 px left and 12 px down on a laptop screen.
+const CROWN_NUDGE = { left: 52, down: 16 };
 const CROWN_BOX = {
-  x: DRAWING_W * (1 - FOOTER_MARGIN) - CROWN_SIZE * CROWN_RIGHT_IN_BOX,
-  y: DRAWING_W * FOOTER_MARGIN - CROWN_SIZE * CROWN_TOP_IN_BOX,
+  x: DRAWING_W * (1 - FOOTER_MARGIN) - CROWN_SIZE * CROWN_RIGHT_IN_BOX - CROWN_NUDGE.left,
+  y: DRAWING_W * FOOTER_MARGIN - CROWN_SIZE * CROWN_TOP_IN_BOX + CROWN_NUDGE.down,
   size: CROWN_SIZE,
 };
 
@@ -207,7 +212,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
               // Phones show only the middle of the drawing, so there the
               // crown sits in the top right corner of what shows.
               "--crown-left": pctX(CROWN_BOX.x),
-              "--crown-left-phone": pctX(MOBILE_CROP.x + MOBILE_CROP.w * (1 - FOOTER_MARGIN) - CROWN_SIZE * CROWN_RIGHT_IN_BOX),
+              "--crown-left-phone": pctX(MOBILE_CROP.x + MOBILE_CROP.w * (1 - FOOTER_MARGIN) - CROWN_SIZE * CROWN_RIGHT_IN_BOX - CROWN_NUDGE.left),
               top: `calc(${pctY(CROWN_BOX.y)} - 15px)`,
               width: pctX(CROWN_BOX.size),
               height: pctH(CROWN_BOX.size),
