@@ -51,6 +51,9 @@ function parseSizeGuide(
 export function descriptionText(html: string | null | undefined): string | null {
   if (!html || typeof DOMParser === "undefined") return null;
   const marked = html
+    // Line breaks in the HTML source between tags are not text (Shopify
+    // puts one between paragraphs); only the paragraphs themselves count.
+    .replace(/\r?\n/g, "")
     // An empty paragraph (Shopify writes <p><br></p> or <p>&nbsp;</p>) is a blank line.
     .replace(/<p[^>]*>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, "\u0000")
     .replace(/<br\s*\/?>/gi, "\n")

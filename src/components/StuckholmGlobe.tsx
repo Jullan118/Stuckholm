@@ -11,14 +11,14 @@ export const BLOB_MODEL_URL: string =
   (import.meta.env.VITE_BLOB_MODEL_URL as string | undefined) || "/models/globe-letters.glb";
 // The crown (Julia's model) stands where the globe body was. The globe file
 // now only supplies the letter ring (its body is hidden).
-// Julia's crown of 10 Dec (kronan_10dec.glb, "Stuck in Stockholm" engraved
+// Julia's weathered crown of 10 Dec (crown.glb, with its own textures; "Stuck in Stockholm" engraved
 // on its band), on the home page at full detail: compressed with meshopt,
 // nothing simplified. The header's small crown (CROWN_MODEL_URL) is the same
 // crown, simplified, since it is shown tiny.
 export const CROWN_DETAIL_MODEL_URL: string =
-  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-10dec.glb";
+  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-10dec-b.glb";
 export const CROWN_MODEL_URL: string =
-  (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown-small-10dec.glb";
+  (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown-small-10dec-b.glb";
 // Crown width compared with the globe's (1 = as wide as the globe was).
 const CROWN_SIZE = 1.15;
 // Crown look: the globe's grey and see-through, plus darkened creases so the
@@ -673,10 +673,12 @@ function DriftingGlobe({
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh || !mesh.visible || mesh === textMesh) return;
       const mat = mesh.material as THREE.MeshStandardMaterial;
-      mat.color.set(PEWTER.color);
+      // Julia's weathered crown (10 Dec) brings its own colour, shine and
+      // relief as textures: let them show as made, otherwise pewter.
+      mat.color.set(mat.map ? "#ffffff" : PEWTER.color);
       mat.userData.baseColor = mat.color.clone();
-      mat.metalness = PEWTER.metalness;
-      mat.roughness = PEWTER.roughness;
+      mat.metalness = mat.metalnessMap ? 1 : PEWTER.metalness;
+      mat.roughness = mat.roughnessMap ? 1 : PEWTER.roughness;
       mat.envMap = env;
       mat.envMapIntensity = PEWTER.envIntensity;
       if (SHOW_WEAR) addWear(mat, mesh.userData.wearMatrix);
@@ -1790,9 +1792,11 @@ function TowerGlobeModel() {
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh) return;
       const mat = mesh.material as THREE.MeshStandardMaterial;
-      mat.color.set(PEWTER.color);
-      mat.metalness = PEWTER.metalness;
-      mat.roughness = PEWTER.roughness;
+      // Julia's weathered crown (10 Dec) brings its own colour, shine and
+      // relief as textures: let them show as made, otherwise pewter.
+      mat.color.set(mat.map ? "#ffffff" : PEWTER.color);
+      mat.metalness = mat.metalnessMap ? 1 : PEWTER.metalness;
+      mat.roughness = mat.roughnessMap ? 1 : PEWTER.roughness;
       mat.envMapIntensity = PEWTER.envIntensity;
       if (SHOW_WEAR) addWear(mat, mesh.userData.wearMatrix);
       mat.transparent = false;
