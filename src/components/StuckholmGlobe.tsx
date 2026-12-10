@@ -248,6 +248,9 @@ export function createCrownScene(
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh) return;
     const mat = (mesh.material as THREE.MeshPhysicalMaterial).clone();
+    // The crown's spikes are thin sheets with no thickness: draw both sides,
+    // or a sheet seen from behind vanishes and you see through the crown.
+    mat.side = THREE.DoubleSide;
     if (mat.isMeshPhysicalMaterial) {
       mat.clearcoat = 0;
       mat.transmission = 0;
