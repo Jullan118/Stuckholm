@@ -60,10 +60,11 @@ type Portal = {
 const PORTALS: Portal[] = [
   { key: "firsthand", label: "1st hand", svg: firsthandSvg, x: 660, y: 545, w: 113, h: 200, handle: FIRSTHAND_HANDLE },
   { key: "secondhand", label: "2nd hand", svg: secondhandSvg, x: 808, y: 550, w: 106, h: 195, handle: "2nd-all" },
-  // "Makers" (Julia's drawing of 10 Dec, makersport.svg; replaces "Art work").
+  // "Makers" (Julia's drawing, makersport.svg, updated 12 Dec; replaces "Art work").
   // Its drawn part is scaled to the old portal's drawn height (188) and
-  // stands on the same floor and centre; still opens the artwork collection.
-  { key: "makers", label: "Makers", svg: artistSvg, x: 950.6, y: 551.3, w: 101.8, h: 198.0, handle: "artwork" },
+  // stands on the same floor and left edge. The box also holds the ground
+  // line that runs out to the left. Still opens the artwork collection.
+  { key: "makers", label: "Makers", svg: artistSvg, x: 931.63, y: 554.44, w: 119.11, h: 191.96, handle: "artwork" },
   { key: "uc1", label: "Under construction", svg: uc1Svg, x: 1072, y: 535, w: 90, h: 210, construction: true },
   { key: "uc2", label: "Under construction", svg: uc2Svg, x: 1197, y: 535, w: 87, h: 210, construction: true },
   { key: "debt", label: "Settle your debt (cart)", svg: debtSvg, x: 1285, y: 590, w: 101, h: 155, cart: true },
