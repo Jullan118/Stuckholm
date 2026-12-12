@@ -254,8 +254,28 @@ html.hero-light .home-ink {
   14% { transform: translate(-0.3%, -0.2%) rotate(-0.1deg); }
 }
 
+/* The same three portals glow a little: a warm light from inside the
+   opening, strongest as they shake. Multiplied over the white, so the black
+   lines of the drawing stay black on top of it. */
+.house-vibrate::before {
+  content: "";
+  position: absolute;
+  inset: 12% 8% 0 8%;
+  border-radius: 50% 50% 8% 8% / 40% 40% 8% 8%;
+  background: radial-gradient(ellipse 60% 65% at 50% 62%, rgba(255, 196, 92, 0.85), rgba(255, 214, 140, 0.4) 55%, rgba(255, 230, 180, 0) 80%);
+  filter: blur(6px);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  animation: portal-glow 4s ease-in-out infinite;
+}
+@keyframes portal-glow {
+  0%, 100% { opacity: 0.55; }
+  6% { opacity: 1; }
+  30% { opacity: 0.6; }
+}
 @media (prefers-reduced-motion: reduce) {
   .house-vibrate .house-portal-art { animation: none; }
+  .house-vibrate::before { animation: none; opacity: 0.7; }
 }
 /* The grid behind the house: hairlines at any screen width, very faint. */
 .house-grid path {
