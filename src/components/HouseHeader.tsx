@@ -275,7 +275,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
         </Link>
 
         {/* The portals. */}
-        {PORTALS.map((p) => {
+        {PORTALS.map((p, i) => {
           const style: React.CSSProperties = {
             left: pctX(p.x),
             top: pctY(p.y),
@@ -321,8 +321,10 @@ export function HouseHeader({ pathname }: { pathname: string }) {
               to={`/collections/${p.handle}`}
               aria-label={p.label}
               aria-current={isCurrent ? "page" : undefined}
-              className={`house-portal absolute block origin-bottom transition-transform duration-300 ease-out hover:scale-125 focus-visible:scale-125 hover:z-30 outline-none ${isCurrent ? "scale-125 z-30" : ""}`}
-              style={style}
+              className={`house-portal absolute block origin-bottom transition-transform duration-300 ease-out hover:scale-125 focus-visible:scale-125 hover:z-30 outline-none ${isCurrent ? "scale-125 z-30" : ""} ${isCastle ? "house-portal-invite" : ""}`}
+              // On /castle the portals that open take turns to swell a little
+              // (see .house-portal-invite), so you see they can be entered.
+              style={isCastle ? { ...style, ["--invite-delay" as string]: `${i * 1.5}s` } : style}
             >
               <Svg markup={p.svg} className="house-portal-art" />
             </Link>
