@@ -275,7 +275,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
         </Link>
 
         {/* The portals. */}
-        {PORTALS.map((p, i) => {
+        {PORTALS.map((p) => {
           const style: React.CSSProperties = {
             left: pctX(p.x),
             top: pctY(p.y),
@@ -287,7 +287,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
               <div
                 key={p.key}
                 aria-hidden="true"
-                className="house-construction absolute origin-bottom transition-transform duration-300 ease-out hover:scale-110 hover:z-30"
+                className={`house-construction absolute origin-bottom transition-transform duration-300 ease-out hover:scale-110 hover:z-30 ${isCastle ? "house-vibrate" : ""}`}
                 style={style}
               >
                 <Svg markup={p.svg} className="house-portal-art house-construction-arch absolute inset-0" />
@@ -301,7 +301,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
                 type="button"
                 aria-label={p.label}
                 onClick={openCart}
-                className="house-checkout absolute block outline-none"
+                className={`house-checkout absolute block outline-none ${isCastle ? "house-vibrate" : ""}`}
                 style={style}
               >
                 <Svg markup={p.svg} className="house-portal-art house-gate absolute inset-0" />
@@ -321,10 +321,8 @@ export function HouseHeader({ pathname }: { pathname: string }) {
               to={`/collections/${p.handle}`}
               aria-label={p.label}
               aria-current={isCurrent ? "page" : undefined}
-              className={`house-portal absolute block origin-bottom transition-transform duration-300 ease-out hover:scale-125 focus-visible:scale-125 hover:z-30 outline-none ${isCurrent ? "scale-125 z-30" : ""} ${isCastle ? "house-portal-invite" : ""}`}
-              // On /castle the portals that open take turns to swell a little
-              // (see .house-portal-invite), so you see they can be entered.
-              style={isCastle ? { ...style, ["--invite-delay" as string]: `${i * 1.5}s` } : style}
+              className={`house-portal absolute block origin-bottom transition-transform duration-300 ease-out hover:scale-125 focus-visible:scale-125 hover:z-30 outline-none ${isCurrent ? "scale-125 z-30" : ""} ${isCastle ? "house-vibrate" : ""}`}
+              style={style}
             >
               <Svg markup={p.svg} className="house-portal-art" />
             </Link>

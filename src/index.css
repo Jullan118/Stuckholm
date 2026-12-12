@@ -231,26 +231,26 @@ html.hero-light .home-ink {
   30% { transform: rotate(3deg) translateY(-1%); }
   70% { transform: rotate(-2.5deg) translateY(1%); }
 }
-/* The page between home and the shop (/castle): the portals that open
-   (1st hand, 2nd hand, Makers) take turns to swell a little and settle, one
-   after the other, so you see they can be entered. Stops on hover, where
-   the portal grows as usual. */
-.house-portal-invite .house-portal-art {
+/* The page between home and the shop (/castle): all the portals vibrate a
+   little, all at once, so you see they can be entered. On hover a portal
+   does its usual hover instead (grows, rocks or rattles). */
+.house-vibrate .house-portal-art {
   transform-origin: 50% 100%;
-  animation: portal-invite 4.5s ease-in-out infinite;
-  animation-delay: var(--invite-delay, 0s);
+  animation: portal-vibrate 0.6s linear infinite;
 }
-.house-portal-invite:hover .house-portal-art,
-.house-portal-invite:focus-visible .house-portal-art {
+.house-portal.house-vibrate:hover .house-portal-art,
+.house-portal.house-vibrate:focus-visible .house-portal-art {
   animation: none;
 }
-@keyframes portal-invite {
-  0%, 34%, 100% { transform: scale(1) rotate(0deg); }
-  10% { transform: scale(1.08) rotate(-1.2deg); }
-  20% { transform: scale(1.05) rotate(1deg); }
+@keyframes portal-vibrate {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-0.4%, 0) rotate(-0.4deg); }
+  40% { transform: translate(0.4%, -0.2%) rotate(0.4deg); }
+  60% { transform: translate(-0.3%, 0.1%) rotate(-0.3deg); }
+  80% { transform: translate(0.3%, 0) rotate(0.3deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .house-portal-invite .house-portal-art { animation: none; }
+  .house-vibrate .house-portal-art { animation: none; }
 }
 /* The grid behind the house: hairlines at any screen width, very faint. */
 .house-grid path {
