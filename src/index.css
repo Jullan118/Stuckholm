@@ -232,7 +232,7 @@ html.hero-light .home-ink {
   70% { transform: rotate(-2.5deg) translateY(1%); }
 }
 /* The page between home and the shop (/castle): the three portals that open
-   (1st hand, 2nd hand, Makers) give a short shake together every 4 seconds,
+   (1st hand, 2nd hand, Makers) give a little hop and a short shake together every 4 seconds,
    so you see they can be entered. On hover a portal stops shaking and grows
    as usual. */
 .house-vibrate .house-portal-art {
@@ -244,14 +244,17 @@ html.hero-light .home-ink {
   animation: none;
 }
 @keyframes portal-vibrate {
-  0%, 16%, 100% { transform: translate(0, 0) rotate(0deg); }
-  2% { transform: translate(-2.6%, -1.4%) rotate(-1deg); }
-  4% { transform: translate(2.6%, 1%) rotate(1deg); }
-  6% { transform: translate(-2.3%, -1.5%) rotate(-0.8deg); }
-  8% { transform: translate(2%, 0.9%) rotate(0.8deg); }
-  10% { transform: translate(-1.5%, -1%) rotate(-0.5deg); }
-  12% { transform: translate(1%, 0.5%) rotate(0.3deg); }
-  14% { transform: translate(-0.5%, -0.3%) rotate(-0.15deg); }
+  /* A little hop, then the shake as it lands. */
+  0%, 22%, 100% { transform: translate(0, 0) rotate(0deg); }
+  3% { transform: translate(0, -7%) rotate(0deg); }
+  6% { transform: translate(0, 0) rotate(0deg); }
+  8% { transform: translate(-2.6%, -1.4%) rotate(-1deg); }
+  10% { transform: translate(2.6%, 1%) rotate(1deg); }
+  12% { transform: translate(-2.3%, -1.5%) rotate(-0.8deg); }
+  14% { transform: translate(2%, 0.9%) rotate(0.8deg); }
+  16% { transform: translate(-1.5%, -1%) rotate(-0.5deg); }
+  18% { transform: translate(1%, 0.5%) rotate(0.3deg); }
+  20% { transform: translate(-0.5%, -0.3%) rotate(-0.15deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
