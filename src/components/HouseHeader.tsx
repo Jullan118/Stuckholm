@@ -287,7 +287,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
               <div
                 key={p.key}
                 aria-hidden="true"
-                className={`house-construction absolute origin-bottom transition-transform duration-300 ease-out hover:scale-110 hover:z-30 ${isCastle ? "house-vibrate" : ""}`}
+                className="house-construction absolute origin-bottom transition-transform duration-300 ease-out hover:scale-110 hover:z-30"
                 style={style}
               >
                 <Svg markup={p.svg} className="house-portal-art house-construction-arch absolute inset-0" />
@@ -301,7 +301,7 @@ export function HouseHeader({ pathname }: { pathname: string }) {
                 type="button"
                 aria-label={p.label}
                 onClick={openCart}
-                className={`house-checkout absolute block outline-none ${isCastle ? "house-vibrate" : ""}`}
+                className="house-checkout absolute block outline-none"
                 style={style}
               >
                 <Svg markup={p.svg} className="house-portal-art house-gate absolute inset-0" />

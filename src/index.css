@@ -231,23 +231,27 @@ html.hero-light .home-ink {
   30% { transform: rotate(3deg) translateY(-1%); }
   70% { transform: rotate(-2.5deg) translateY(1%); }
 }
-/* The page between home and the shop (/castle): all the portals vibrate a
-   little, all at once, so you see they can be entered. On hover a portal
-   does its usual hover instead (grows, rocks or rattles). */
+/* The page between home and the shop (/castle): the three portals that open
+   (1st hand, 2nd hand, Makers) give a short shake together every 4 seconds,
+   so you see they can be entered. On hover a portal stops shaking and grows
+   as usual. */
 .house-vibrate .house-portal-art {
   transform-origin: 50% 100%;
-  animation: portal-vibrate 0.6s linear infinite;
+  animation: portal-vibrate 4s linear infinite;
 }
-.house-portal.house-vibrate:hover .house-portal-art,
-.house-portal.house-vibrate:focus-visible .house-portal-art {
+.house-vibrate:hover .house-portal-art,
+.house-vibrate:focus-visible .house-portal-art {
   animation: none;
 }
 @keyframes portal-vibrate {
-  0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  20% { transform: translate(-0.4%, 0) rotate(-0.4deg); }
-  40% { transform: translate(0.4%, -0.2%) rotate(0.4deg); }
-  60% { transform: translate(-0.3%, 0.1%) rotate(-0.3deg); }
-  80% { transform: translate(0.3%, 0) rotate(0.3deg); }
+  0%, 16%, 100% { transform: translate(0, 0) rotate(0deg); }
+  2% { transform: translate(-0.5%, 0) rotate(-0.6deg); }
+  4% { transform: translate(0.5%, -0.2%) rotate(0.6deg); }
+  6% { transform: translate(-0.5%, 0.1%) rotate(-0.5deg); }
+  8% { transform: translate(0.4%, 0) rotate(0.5deg); }
+  10% { transform: translate(-0.3%, 0) rotate(-0.3deg); }
+  12% { transform: translate(0.2%, 0) rotate(0.2deg); }
+  14% { transform: translate(-0.1%, 0) rotate(-0.1deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .house-vibrate .house-portal-art { animation: none; }
