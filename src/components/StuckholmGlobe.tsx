@@ -1696,7 +1696,9 @@ function GlobeCursor({
       const enter = enterRef.current;
       if (!root || !container || !arrow || !enter) return;
       const it = interactRef.current;
-      const visible = !!it.pointer && it.active;
+      // Out in space the ordinary mouse pointer shows (no arrow, her wish
+      // 14 Dec); only over the crown does it turn into the hand + "Enter".
+      const visible = !!it.pointer && it.active && it.hovering;
       if (visible !== lastVisible) {
         lastVisible = visible;
         root.style.opacity = visible ? "1" : "0";
@@ -1712,7 +1714,7 @@ function GlobeCursor({
       arrow.style.transform = `translate(-50%, -50%) rotate(${angle - ARROW_ANGLE}rad)`;
       if (it.hovering !== lastHover) {
         lastHover = it.hovering;
-        arrow.style.opacity = it.hovering ? "0" : "1";
+        arrow.style.opacity = "0";
         enter.style.opacity = it.hovering ? "1" : "0";
         enter.style.transform = it.hovering ? ENTER_SHOWN : ENTER_HIDDEN;
       }
