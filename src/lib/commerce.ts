@@ -125,3 +125,7 @@ export function isOptionValueAvailable(
 export function isSoldOut(product: CommerceProduct): boolean {
   return product.variants.every((v) => !v.availableForSale);
 }
+
+// Free shipping on orders over this amount (in SEK). Shopify applies the free
+// rate at checkout; this is only used to tell visitors about it.
+export const FREE_SHIPPING_THRESHOLD_SEK = 800;

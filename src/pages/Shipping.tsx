@@ -28,7 +28,10 @@ export function Shipping() {
       </p>
 
       <h2 className="text-[14px] font-normal mb-2">Shipping costs</h2>
-      <p className="mb-5">Shipping costs are shown at checkout before you pay.</p>
+      <p className="mb-5">
+        Shipping is free on orders over 800 kr. For smaller orders, shipping costs
+        are shown at checkout before you pay.
+      </p>
 
       <h2 className="text-[14px] font-normal mb-2">Made-to-order items</h2>
       <p className="mb-2">

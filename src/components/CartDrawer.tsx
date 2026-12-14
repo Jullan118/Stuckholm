@@ -1,12 +1,12 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "@/lib/cart";
-import { formatMoney } from "@/lib/commerce";
+import { formatMoney, FREE_SHIPPING_THRESHOLD_SEK } from "@/lib/commerce";
 
 // Slide-in cart panel from the right. Opens from the bag icon (CartCorner)
 // and automatically after "Add to cart".
 export function CartDrawer() {
-  const { lines, isOpen, error, closeCart, updateQuantity, removeLine, subtotal, checkout } =
+  const { lines, isOpen, error, closeCart, updateQuantity, removeLine, subtotal, subtotalAmount, checkout } =
     useCart();
 
   // Close on Escape, and stop the page behind from scrolling while open.
@@ -147,7 +147,7 @@ export function CartDrawer() {
               </div>
             )}
             {error && <p className="text-xs text-[#d51f26]">{error}</p>}
-            <p className="text-xs text-black/50">Shipping calculated at checkout.</p>
+            <FreeShippingNote amount={subtotalAmount?.currencyCode === "SEK" ? subtotalAmount.amount : null} />
             <button
               type="button"
               onClick={checkout}
@@ -159,5 +159,22 @@ export function CartDrawer() {
         )}
       </aside>
     </div>
+  );
+}
+
+// "Free shipping over 800 kr" line, with how much is left to reach it.
+function FreeShippingNote({ amount }: { amount: number | null }) {
+  const limit = FREE_SHIPPING_THRESHOLD_SEK;
+  if (amount !== null && amount >= limit) {
+    return <p className="text-xs text-black">Free shipping on this order.</p>;
+  }
+  const left = amount === null ? null : Math.max(0, Math.ceil(limit - amount));
+  return (
+    <p className="text-xs text-black/50">
+      {left !== null
+        ? `Add ${formatMoney({ amount: left, currencyCode: "SEK" })} more for free shipping. `
+        : `Free shipping on orders over ${limit} kr. `}
+      Other shipping is calculated at checkout.
+    </p>
   );
 }

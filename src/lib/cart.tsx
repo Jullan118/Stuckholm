@@ -31,6 +31,7 @@ type CartContextValue = {
   lines: CartLine[];
   totalQuantity: number;
   subtotal: string;
+  subtotalAmount: Money | null;
   isOpen: boolean;
   error: string | null;
   openCart: () => void;
@@ -156,12 +157,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [lines]
   );
 
-  const subtotal = cart?.cost.subtotalAmount
-    ? formatMoney({
+  const subtotalAmount: Money | null = cart?.cost.subtotalAmount
+    ? {
         amount: Number(cart.cost.subtotalAmount.amount),
         currencyCode: cart.cost.subtotalAmount.currencyCode,
-      })
-    : "";
+      }
+    : null;
+  const subtotal = subtotalAmount ? formatMoney(subtotalAmount) : "";
 
   const checkout = React.useCallback(() => {
     if (!cart?.checkoutUrl) return;
@@ -172,6 +174,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     lines,
     totalQuantity: cart?.totalQuantity ?? 0,
     subtotal,
+    subtotalAmount,
     isOpen,
     error,
     openCart: () => setIsOpen(true),
