@@ -575,6 +575,7 @@ const PEWTER = {
   opacity: 1, // solid metal (was 10 % see-through)
 };
 // Resting tilt, on top of the sideways lean.
+const MAX_DRAG_PITCH = THREE.MathUtils.degToRad(45);
 const GLOBE_BASE_PITCH = -THREE.MathUtils.degToRad(8); // leans 8 degrees back (negative = back, as Julia sees it)
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
@@ -599,6 +600,9 @@ function DriftingGlobe({
   const ringRef = React.useRef<THREE.Group>(null);
   const progressRef = React.useRef(0);
   const yawRef = React.useRef(0);
+  // Up/down drag tips the crown towards or away from us, at most 45 degrees
+  // each way (Julia, 14 Dec); it stays where it is left.
+  const pitchRef = React.useRef(0);
   const leanRef = React.useRef(LEAN_START); // positive = leans right
   const leanGroupRef = React.useRef<THREE.Group>(null);
   const gltf = useGLTF(BLOB_MODEL_URL);
@@ -859,6 +863,11 @@ function DriftingGlobe({
     if (drag.dragging) {
       // Sideways drag turns the crown around its upright axis.
       yawRef.current += drag.deltaX * DRAG_SPEED;
+      pitchRef.current = THREE.MathUtils.clamp(
+        pitchRef.current + drag.deltaY * DRAG_SPEED,
+        -MAX_DRAG_PITCH,
+        MAX_DRAG_PITCH
+      );
       drag.deltaX = 0;
       drag.deltaY = 0;
     }
@@ -870,7 +879,7 @@ function DriftingGlobe({
     // same direction (medsols, seen from above) and at the same speed.
     // Spin around the globe's own axis (its Y, which runs bottom to cross). Order XYZ
     // keeps that axis tilted but fixed while it turns, so the globe never wobbles.
-    group.rotation.set(GLOBE_BASE_PITCH, yawRef.current, 0, "XYZ");
+    group.rotation.set(GLOBE_BASE_PITCH + pitchRef.current, yawRef.current, 0, "XYZ");
     // The face doesn't turn with the crown: it always looks out at us.
     if (faceRef.current) faceRef.current.quaternion.copy(group.quaternion).invert();
     // The face shows only during the glitch (and flickers with it).
