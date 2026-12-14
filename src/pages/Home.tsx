@@ -6,10 +6,10 @@ import { ZoomSlider } from "@/components/ZoomSlider";
 
 // The home page is one locked screen out in space: the crown in the middle
 // and her house drifting around behind it, bouncing off the edges. No
-// scrolling. Clicking the crown or the house goes into the shop (/castle).
+// scrolling. Clicking the crown or the house goes straight to 1st hand.
 export function Home() {
   const navigate = useNavigate();
-  const enter = React.useCallback(() => navigate("/castle"), [navigate]);
+  const enter = React.useCallback(() => navigate("/collections/1sthand"), [navigate]);
   const houseRef = React.useRef<HTMLDivElement>(null);
   const downRef = React.useRef<{ x: number; y: number } | null>(null);
   // Zoom slider value: 1 = zoomed in, 0 = normal, -1 = zoomed out.

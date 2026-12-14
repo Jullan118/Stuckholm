@@ -21,7 +21,6 @@ import { Cookies } from "@/pages/Cookies";
 import { Trash } from "@/pages/Trash";
 import { TrashProduct } from "@/pages/TrashProduct";
 import { Consume } from "@/pages/Consume";
-import { Castle } from "@/pages/Castle";
 import { Exhibit } from "@/pages/Exhibit";
 import { ProductPanel } from "@/components/ProductPanel";
 
@@ -54,7 +53,8 @@ function Shell() {
           <Route path="/" element={<Home />} />
           {/* The way in from home (click the crown): only the castle and its
               surroundings, no portal open and no products (see SiteHeader). */}
-          <Route path="/castle" element={<Castle />} />
+          {/* The castle in-between page is gone (14 Dec): straight to 1st hand. */}
+          <Route path="/castle" element={<Navigate to="/collections/1sthand" replace />} />
           {/* Opened from the Exhibit sign in the header; content to come. */}
           <Route path="/exhibit" element={<Exhibit />} />
           <Route path="/consume" element={<Navigate to="/collections/1sthand" replace />} />

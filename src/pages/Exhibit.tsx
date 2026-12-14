@@ -15,7 +15,7 @@ export function Exhibit() {
   return (
     <div className="w-full" style={{ background: show.pageBackground }}>
       <Link
-        to="/castle"
+        to="/collections/1sthand"
         onClick={(e) => {
           if (cameFromSite) {
             e.preventDefault();
