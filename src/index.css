@@ -413,3 +413,12 @@ html.hero-light .home-ink {
   height: 100lvh;
 }
 
+
+/* The flying crown in the shop header (UfoCrown): 70 % of the old corner
+   crown's size (187 drawing units), as a share of the part that shows. */
+.ufo-crown { width: 15%; }
+@media (min-width: 640px) {
+  .ufo-crown { width: 8%; }
+}
+/* The beam: narrower than the crown's square, tucked up under its rim. */
+.ufo-beam { width: 60%; margin-top: -38%; }

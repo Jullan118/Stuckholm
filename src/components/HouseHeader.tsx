@@ -12,7 +12,7 @@ import exhibitSvg from "@/assets/house6/exhibit.svg?raw";
 import { CATEGORIES, FIRSTHAND_HANDLE } from "@/lib/categories";
 import { hasFilter as collectionHasFilter, parseSort, sortOptions, withSort, type SortKey } from "@/lib/sortProducts";
 import { useCart } from "@/lib/cart";
-import { TowerGlobe } from "@/components/StuckholmGlobe";
+import { UfoCrown } from "@/components/UfoCrown";
 
 // The shop header (every page except home), from Julia's drawing of 9 Dec
 // (nytthusoså.svg): the castle with its tall tower, bare trees, hills and a
@@ -77,6 +77,10 @@ const EXHIBIT_SIGN = { x: 276, y: 601, w: 115.42, h: 94.13 };
 
 // The crowns on top of the tower: the way home.
 const HOME_BOX = { x: 500, y: 30, w: 70, h: 150 };
+
+// How far down the sky goes (drawing units from the top): down to about the
+// castle's roof line. The flying crown and its beam stay inside it.
+const SKY_H = 470;
 
 // The small crown in the top right corner (drawing units): also goes home.
 // 10 % bigger than before (170). It sits with the same margin to the top
@@ -227,6 +231,15 @@ export function HouseHeader({ pathname }: { pathname: string }) {
           } as React.CSSProperties
         }
       >
+      {/* The sky above the castle roofs (SKY_H of the drawing's height),
+          where the crown flies around like a UFO. In the part of the
+          drawing that shows, so on phones too. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 z-30"
+        style={{ height: pctH(SKY_H) }}
+      >
+        <UfoCrown />
+      </div>
       <div className="house-crop-inner relative">
         {/* The drawing (without the portals, which are drawn on top). */}
         <Svg markup={isCastle ? castleSvg : sceneSvg} className="house-svg absolute inset-0 pointer-events-none" />
@@ -238,30 +251,6 @@ export function HouseHeader({ pathname }: { pathname: string }) {
           className="absolute block"
           style={{ left: pctX(HOME_BOX.x), top: pctY(HOME_BOX.y), width: pctX(HOME_BOX.w), height: pctH(HOME_BOX.h) }}
         />
-
-        {/* The small crown, top right: home. */}
-        <Link
-          to="/"
-          aria-label="Stuck in Stuckholm, home"
-          className="house-crown absolute block"
-          style={
-            {
-              // Phones show only the middle of the drawing, so there the
-              // crown sits in the top right corner of what shows.
-              "--crown-left": pctX(CROWN_BOX.x),
-              "--crown-left-phone": pctX(
-                MOBILE_CROP.x + MOBILE_CROP.w * (1 - FOOTER_MARGIN) - CROWN_SIZE * CROWN_PHONE.scale * CROWN_RIGHT_IN_BOX - CROWN_PHONE.left
-              ),
-              "--crown-w": pctX(CROWN_BOX.size),
-              "--crown-h": pctH(CROWN_BOX.size),
-              "--crown-w-phone": pctX(CROWN_BOX.size * CROWN_PHONE.scale),
-              "--crown-h-phone": pctH(CROWN_BOX.size * CROWN_PHONE.scale),
-              top: `calc(${pctY(CROWN_BOX.y)} - 30px)`,
-            } as React.CSSProperties
-          }
-        >
-          <TowerGlobe />
-        </Link>
 
         {/* The Exhibit sign: grows a little on hover, like the portals. */}
         <Link
