@@ -66,11 +66,19 @@ export function UfoCrown() {
       className="ufo-crown pointer-events-auto absolute left-0 top-0 block will-change-transform"
     >
       {/* The crown's square canvas; the crown fills its upper middle. */}
+      <div className="ufo-lift">
       <div className="aspect-square w-full">
         <TowerGlobe />
       </div>
       {/* The beam starts right under the crown's rim. */}
-      <img src={beamUrl} alt="" draggable={false} className="ufo-beam mx-auto block h-auto select-none" />
+      <div className="ufo-beam relative mx-auto">
+        <img src={beamUrl} alt="" draggable={false} className="block w-full h-auto select-none" />
+        {/* Now and then the beam lights up blue and the crown lifts a
+            little, as if it is pulling something up (her wish, 14 Dec). */}
+        <div className="ufo-glow" aria-hidden="true" />
+        <div className="ufo-glow-pool" aria-hidden="true" />
+      </div>
+      </div>
     </Link>
   );
 }
