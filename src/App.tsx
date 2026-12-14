@@ -91,8 +91,9 @@ function Shell() {
           <Route path="/cookies" element={<Navigate to="/privacy" replace />} />
         </Routes>
 
-        {/* The Exhibit page is all black, without the white footer. */}
-        {shown.pathname !== "/exhibit" && <SiteFooter />}
+        {/* The Exhibit page is all black, without the white footer. Home is
+            one locked screen in space, also without it. */}
+        {shown.pathname !== "/exhibit" && shown.pathname !== "/" && <SiteFooter />}
       </main>
 
       {background && (
