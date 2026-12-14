@@ -575,7 +575,7 @@ const PEWTER = {
   opacity: 1, // solid metal (was 10 % see-through)
 };
 // Resting tilt, on top of the sideways lean.
-const MAX_DRAG_PITCH = THREE.MathUtils.degToRad(45);
+const MAX_DRAG_PITCH = THREE.MathUtils.degToRad(15);
 const GLOBE_BASE_PITCH = -THREE.MathUtils.degToRad(8); // leans 8 degrees back (negative = back, as Julia sees it)
 const DRAG_SPEED = 0.0032; // radians per pixel of mouse travel
 
@@ -600,7 +600,7 @@ function DriftingGlobe({
   const ringRef = React.useRef<THREE.Group>(null);
   const progressRef = React.useRef(0);
   const yawRef = React.useRef(0);
-  // Up/down drag tips the crown towards or away from us, at most 45 degrees
+  // Up/down drag tips the crown towards or away from us, at most 15 degrees
   // each way (Julia, 14 Dec); it stays where it is left.
   const pitchRef = React.useRef(0);
   const leanRef = React.useRef(LEAN_START); // positive = leans right
