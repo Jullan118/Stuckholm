@@ -12,7 +12,7 @@ import exhibitSvg from "@/assets/house6/exhibit.svg?raw";
 import { CATEGORIES, FIRSTHAND_HANDLE } from "@/lib/categories";
 import { hasFilter as collectionHasFilter, parseSort, sortOptions, withSort, type SortKey } from "@/lib/sortProducts";
 import { useCart } from "@/lib/cart";
-import { UfoCrown } from "@/components/UfoCrown";
+import { UfoSky } from "@/components/UfoCrown";
 
 // The shop header (every page except home), from Julia's drawing of 9 Dec
 // (nytthusoså.svg): the castle with its tall tower, bare trees, hills and a
@@ -78,9 +78,6 @@ const EXHIBIT_SIGN = { x: 276, y: 601, w: 115.42, h: 94.13 };
 // The crowns on top of the tower: the way home.
 const HOME_BOX = { x: 500, y: 30, w: 70, h: 150 };
 
-// How far down the sky goes (drawing units from the top): down to about the
-// castle's roof line. The flying crown and its beam stay inside it.
-const SKY_H = 470;
 
 // The small crown in the top right corner (drawing units): also goes home.
 // 10 % bigger than before (170). It sits with the same margin to the top
@@ -231,18 +228,12 @@ export function HouseHeader({ pathname }: { pathname: string }) {
           } as React.CSSProperties
         }
       >
-      {/* The sky above the castle roofs (SKY_H of the drawing's height),
-          where the crown flies around like a UFO. In the part of the
-          drawing that shows, so on phones too. */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 z-30"
-        style={{ height: pctH(SKY_H) }}
-      >
-        <UfoCrown />
-      </div>
       <div className="house-crop-inner relative">
         {/* The drawing (without the portals, which are drawn on top). */}
         <Svg markup={isCastle ? castleSvg : sceneSvg} className="house-svg absolute inset-0 pointer-events-none" />
+
+        {/* The crown flying around the sky like a UFO (behind the castle). */}
+        {!isCastle && <UfoSky />}
 
         {/* The crowns on the tower: home. */}
         <Link

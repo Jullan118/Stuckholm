@@ -1,37 +1,23 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { TowerGlobe } from "@/components/StuckholmGlobe";
+// Her drawing of the beam of light (14 Dec), and a mask of the sky in the
+// header drawing (white = sky), made from the drawing: the crown only shows
+// where there is sky, so it disappears behind the castle, hills and trees.
+import beamUrl from "@/assets/ufo-beam.png?inline";
+import skyMaskUrl from "@/assets/house6/sky-mask.png?inline";
 
 // The small crown in the shop header, flying around the sky like a UFO
 // (Julia, 14 Dec): it drifts slowly and bounces off the edges of the sky
-// (the part of the drawing above the castle roofs), with a pale beam of
-// light under it, after her sketch. Clicking it goes home.
+// with her drawn beam of light under it. It roams the whole sky and dips a
+// little down behind the castle (hidden there by the sky mask). On phones it
+// stays in the part of the drawing that shows. Clicking it goes home.
 
 const SPEED = 18; // pixels per second, in each direction
-
-// The beam under the crown: two slanting sides, a few broken streaks
-// inside, and a scribbled oval of light on the ground. Pale grey lines.
-function Beam() {
-  return (
-    <svg viewBox="0 0 100 130" className="block w-full h-auto" fill="none" aria-hidden="true">
-      <g stroke="#cfcfcf" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke">
-        {/* Sides */}
-        <path d="M38 2 C36 30 24 70 13 116" vectorEffect="non-scaling-stroke" />
-        <path d="M40 3 C38 32 27 72 16 114" vectorEffect="non-scaling-stroke" />
-        <path d="M62 2 C66 34 76 76 86 116" vectorEffect="non-scaling-stroke" />
-        {/* Broken streaks */}
-        <path d="M42 8 L40 30 M44 14 L43 26 M41 36 L39 48" vectorEffect="non-scaling-stroke" />
-        <path d="M52 10 L53 22 M56 8 L58 34 M59 40 L61 56" vectorEffect="non-scaling-stroke" />
-        <path d="M47 20 C46 26 48 30 46 36" vectorEffect="non-scaling-stroke" />
-        <path d="M63 52 L66 70 M58 64 L59 74 M67 80 L69 94" vectorEffect="non-scaling-stroke" />
-        <path d="M37 52 L35 60" vectorEffect="non-scaling-stroke" />
-        {/* The oval of light on the ground, scribbled */}
-        <path d="M14 117 C20 109 78 108 88 116 C92 124 70 128 50 128 C26 128 10 124 14 117 Z" vectorEffect="non-scaling-stroke" />
-        <path d="M24 122 L44 114 M30 124 L56 113 M40 125 L66 114 M50 125 L74 115 M60 124 L82 117" vectorEffect="non-scaling-stroke" />
-      </g>
-    </svg>
-  );
-}
+// How far down the crown's box may go, as a share of the header's height
+// (drawing units 620 of 965): a bit below the castle roofs, so it can dip
+// behind the house.
+const LOWEST = 620 / 965;
 
 export function UfoCrown() {
   const ref = React.useRef<HTMLAnchorElement>(null);
@@ -40,6 +26,8 @@ export function UfoCrown() {
     const el = ref.current;
     const box = el?.parentElement;
     if (!el || !box) return;
+    // On phones only part of the drawing shows (the header crops it).
+    const crop = box.closest(".house-crop") as HTMLElement | null;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let x = -1;
     let y = -1;
@@ -50,12 +38,16 @@ export function UfoCrown() {
     const step = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const maxX = Math.max(0, box.clientWidth - el.offsetWidth);
-      const maxY = Math.max(0, box.clientHeight - el.offsetHeight);
-      // Start where the crown used to be: top right.
-      if (x < 0) { x = maxX * 0.92; y = 0; }
+      const b = box.getBoundingClientRect();
+      const c = crop ? crop.getBoundingClientRect() : b;
+      const size = el.offsetWidth; // the crown's square box
+      const minX = Math.max(0, c.left - b.left);
+      const maxX = Math.max(minX, Math.min(b.width, c.right - b.left) - size);
+      const maxY = Math.max(0, b.height * LOWEST - size);
+      // Start where the crown used to be: top right of what shows.
+      if (x < 0) { x = minX + (maxX - minX) * 0.92; y = 0; }
       if (!reduce) { x += vx * dt; y += vy * dt; }
-      if (x <= 0) { x = 0; vx = Math.abs(vx); }
+      if (x <= minX) { x = minX; vx = Math.abs(vx); }
       if (x >= maxX) { x = maxX; vx = -Math.abs(vx); }
       if (y <= 0) { y = 0; vy = Math.abs(vy); }
       if (y >= maxY) { y = maxY; vy = -Math.abs(vy); }
@@ -78,9 +70,25 @@ export function UfoCrown() {
         <TowerGlobe />
       </div>
       {/* The beam starts right under the crown's rim. */}
-      <div className="ufo-beam mx-auto">
-        <Beam />
-      </div>
+      <img src={beamUrl} alt="" draggable={false} className="ufo-beam mx-auto block h-auto select-none" />
     </Link>
+  );
+}
+
+// The sky over the whole header drawing, masked so that only the sky shows.
+export function UfoSky() {
+  const mask = `url(${skyMaskUrl})`;
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 z-30"
+      style={{
+        maskImage: mask,
+        WebkitMaskImage: mask,
+        maskSize: "100% 100%",
+        WebkitMaskSize: "100% 100%",
+      } as React.CSSProperties}
+    >
+      <UfoCrown />
+    </div>
   );
 }
