@@ -49,7 +49,7 @@ export function BouncingHouse({ houseRef }: { houseRef: React.RefObject<HTMLDivE
     <div
       ref={ref}
       aria-hidden="true"
-      className="absolute left-0 top-0 w-[24vw] max-w-[170px] pointer-events-none will-change-transform"
+      className="absolute left-0 top-0 w-[24vw] max-w-[170px] pointer-events-none will-change-transform opacity-60"
     >
       <img src={houseUrl} alt="" draggable={false} className="block w-full h-auto select-none" />
     </div>
