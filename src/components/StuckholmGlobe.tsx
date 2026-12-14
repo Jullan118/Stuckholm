@@ -1475,6 +1475,7 @@ export function StuckholmGlobe({
   scrollProgress = 0,
   backgroundOnly = false,
   onEnter,
+  transparentSky = false,
 }: {
   scrollProgress?: number;
   // Only the sky, stars and line grid, without the globe. Used as the faint
@@ -1484,6 +1485,10 @@ export function StuckholmGlobe({
   // becomes an arrow pointing at the globe out in space, and turns into
   // "Enter" over the globe.
   onEnter?: () => void;
+  // Leave the sky colour out of the canvas, so things placed behind it (the
+  // bouncing house on the home page) show through, behind the crown. The page
+  // behind must then have the dark sky colour itself.
+  transparentSky?: boolean;
 }) {
   const dragRef = React.useRef<DragState>({
     dragging: false,
@@ -1599,7 +1604,7 @@ export function StuckholmGlobe({
         <directionalLight position={[-200, 22, 70]} intensity={HOME_LIGHT.raking} />
         {/* A weaker one from the other side, behind, to trace the edges. */}
         <directionalLight position={[180, 12, -90]} intensity={HOME_LIGHT.rim} />
-        <SceneBackground progress={scrollProgress} />
+        {!transparentSky && <SceneBackground progress={scrollProgress} />}
         <SkyField progress={scrollProgress} />
         {!backgroundOnly && <TvStatic progress={scrollProgress} look={GLITCH_STYLE} />}
         <FitCamera />

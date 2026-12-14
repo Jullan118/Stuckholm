@@ -5,10 +5,12 @@ import houseUrl from "@/assets/enter-house.png?inline";
 // bouncing off the screen edges, like the old DVD screensaver logo.
 // Clicking it goes into the shop, same as clicking the crown.
 
-const SPEED = 110; // pixels per second, in each direction
+const SPEED = 55; // pixels per second, in each direction
 
-export function BouncingHouse({ onEnter }: { onEnter: () => void }) {
-  const ref = React.useRef<HTMLButtonElement>(null);
+// It sits behind the crown's canvas, so it can't take clicks itself: the
+// home page checks whether a click landed on it (see houseRef).
+export function BouncingHouse({ houseRef }: { houseRef: React.RefObject<HTMLDivElement> }) {
+  const ref = houseRef;
 
   React.useEffect(() => {
     const el = ref.current;
@@ -44,14 +46,12 @@ export function BouncingHouse({ onEnter }: { onEnter: () => void }) {
   }, []);
 
   return (
-    <button
+    <div
       ref={ref}
-      type="button"
-      onClick={onEnter}
-      aria-label="Enter the shop"
-      className="fixed left-0 top-0 z-20 w-[48vw] max-w-[340px] cursor-pointer will-change-transform"
+      aria-hidden="true"
+      className="absolute left-0 top-0 w-[24vw] max-w-[170px] pointer-events-none will-change-transform"
     >
       <img src={houseUrl} alt="" draggable={false} className="block w-full h-auto select-none" />
-    </button>
+    </div>
   );
 }
