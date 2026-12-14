@@ -1,5 +1,5 @@
 import * as React from "react";
-import houseUrl from "@/assets/house6/castle.svg?url";
+import houseUrl from "@/assets/enter-house.png?inline";
 
 // Her house sketch (on its white paper) drifting around the home page and
 // bouncing off the screen edges, like the old DVD screensaver logo.
@@ -49,7 +49,7 @@ export function BouncingHouse({ onEnter }: { onEnter: () => void }) {
       type="button"
       onClick={onEnter}
       aria-label="Enter the shop"
-      className="fixed left-0 top-0 z-20 w-[42vw] max-w-[300px] bg-white p-2 sm:p-3 cursor-pointer will-change-transform"
+      className="fixed left-0 top-0 z-20 w-[48vw] max-w-[340px] bg-white p-2 sm:p-3 cursor-pointer will-change-transform"
     >
       <img src={houseUrl} alt="" draggable={false} className="block w-full h-auto select-none" />
     </button>
