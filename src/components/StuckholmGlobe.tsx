@@ -1163,19 +1163,42 @@ function Starfield({ progress }: { progress: number }) {
 // Moves the camera back on narrow screens (phones), so the whole globe and its
 // letter ring fit the width instead of being cut off at the sides. Wide
 // screens keep the normal distance of 8.
-function FitCamera() {
+// How far the zoom slider can take the camera: at the top ("zoom in") the
+// camera is this many times closer, at the bottom ("zoom out") this many
+// times further away. The middle is the normal view.
+const ZOOM_IN_MAX = 2.0;
+const ZOOM_OUT_MAX = 2.4;
+
+function FitCamera({ zoomRef }: { zoomRef?: React.MutableRefObject<number> }) {
   const size = useThree((state) => state.size);
   const camera = useThree((state) => state.camera);
+  // The normal camera distance for this screen size, and the zoom shown now
+  // (eases towards the slider's value, so the camera glides).
+  const baseZRef = React.useRef(CAM_Z);
+  const shownRef = React.useRef(zoomRef?.current ?? 0);
 
   React.useEffect(() => {
     const aspect = size.width / size.height;
     const halfTan = Math.tan(THREE.MathUtils.degToRad(45 / 2));
     // 75 = half-width (world units) the view must hold: the letter ring and the sun/Earth.
     const fit = 75 / (halfTan * aspect);
-    camera.position.set(CAM_X, CAM_Y, Math.max(CAM_Z, fit));
-    // Titta ner så att nätet fyller hela bilden ända ut till kanten.
-    camera.lookAt(CAM_TARGET[0], CAM_TARGET[1], CAM_TARGET[2]);
-  }, [size, camera]);
+    baseZRef.current = Math.max(CAM_Z, fit);
+  }, [size]);
+
+  useFrame((_, delta) => {
+    const target = THREE.MathUtils.clamp(zoomRef?.current ?? 0, -1, 1);
+    shownRef.current += (target - shownRef.current) * Math.min(1, delta * 6);
+    const z = shownRef.current;
+    // z = 1: zoomed in, z = -1: zoomed out, 0: normal.
+    const factor = z >= 0 ? Math.pow(ZOOM_IN_MAX, -z) : Math.pow(ZOOM_OUT_MAX, -z);
+    const [tx, ty, tz] = CAM_TARGET;
+    camera.position.set(
+      tx + (CAM_X - tx) * factor,
+      ty + (CAM_Y - ty) * factor,
+      tz + (baseZRef.current - tz) * factor
+    );
+    camera.lookAt(tx, ty, tz);
+  });
 
   return null;
 }
@@ -1476,6 +1499,7 @@ export function StuckholmGlobe({
   backgroundOnly = false,
   onEnter,
   transparentSky = false,
+  zoomRef,
 }: {
   scrollProgress?: number;
   // Only the sky, stars and line grid, without the globe. Used as the faint
@@ -1489,6 +1513,8 @@ export function StuckholmGlobe({
   // bouncing house on the home page) show through, behind the crown. The page
   // behind must then have the dark sky colour itself.
   transparentSky?: boolean;
+  // The zoom slider's value, -1 (zoomed out) to 1 (zoomed in), 0 = normal.
+  zoomRef?: React.MutableRefObject<number>;
 }) {
   const dragRef = React.useRef<DragState>({
     dragging: false,
@@ -1607,7 +1633,7 @@ export function StuckholmGlobe({
         {!transparentSky && <SceneBackground progress={scrollProgress} />}
         <SkyField progress={scrollProgress} />
         {!backgroundOnly && <TvStatic progress={scrollProgress} look={GLITCH_STYLE} />}
-        <FitCamera />
+        <FitCamera zoomRef={zoomRef} />
         {!backgroundOnly && (
           <ModelErrorBoundary>
             {/* Own loading boundary: sky and grid show at once, the crown

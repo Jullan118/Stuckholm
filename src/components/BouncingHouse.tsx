@@ -5,7 +5,7 @@ import houseUrl from "@/assets/enter-house.png?inline";
 // bouncing off the screen edges, like the old DVD screensaver logo.
 // Clicking it goes into the shop, same as clicking the crown.
 
-const SPEED = 55; // pixels per second, in each direction
+const SPEED = 27.5; // pixels per second, in each direction
 
 // It sits behind the crown's canvas, so it can't take clicks itself: the
 // home page checks whether a click landed on it (see houseRef).

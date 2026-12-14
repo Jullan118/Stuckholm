@@ -2,6 +2,7 @@ import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { StuckholmGlobe } from "@/components/StuckholmGlobe";
 import { BouncingHouse } from "@/components/BouncingHouse";
+import { ZoomSlider } from "@/components/ZoomSlider";
 
 // The home page is one locked screen out in space: the crown in the middle
 // and her house drifting around behind it, bouncing off the edges. No
@@ -11,6 +12,8 @@ export function Home() {
   const enter = React.useCallback(() => navigate("/castle"), [navigate]);
   const houseRef = React.useRef<HTMLDivElement>(null);
   const downRef = React.useRef<{ x: number; y: number } | null>(null);
+  // Zoom slider value: 1 = zoomed in, 0 = normal, -1 = zoomed out.
+  const zoomRef = React.useRef(0);
 
   // Lock the page while on home, so it can't be scrolled down.
   React.useEffect(() => {
@@ -47,8 +50,9 @@ export function Home() {
     >
       <BouncingHouse houseRef={houseRef} />
       <div className="absolute inset-0">
-        <StuckholmGlobe scrollProgress={0} onEnter={enter} transparentSky />
+        <StuckholmGlobe scrollProgress={0} onEnter={enter} transparentSky zoomRef={zoomRef} />
       </div>
+      <ZoomSlider valueRef={zoomRef} />
     </div>
   );
 }
