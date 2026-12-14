@@ -27,6 +27,14 @@ export function Home() {
     };
   }, []);
 
+  // Is the pointer over the house? Used for clicks below, and by the crown's
+  // canvas to show the same hand + "Enter" over the house as over the crown.
+  const overHouseRef = React.useRef<((x: number, y: number) => boolean) | null>(null);
+  overHouseRef.current = (x, y) => {
+    const r = houseRef.current?.getBoundingClientRect();
+    return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+
   // The house is behind the crown's canvas, so check clicks here: a short
   // press and release over the house goes in (a longer move is a drag).
   const onPointerDown = (e: React.PointerEvent) => {
@@ -36,10 +44,7 @@ export function Home() {
     const down = downRef.current;
     downRef.current = null;
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 6) return;
-    const r = houseRef.current?.getBoundingClientRect();
-    if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
-      enter();
-    }
+    if (overHouseRef.current?.(e.clientX, e.clientY)) enter();
   };
 
   return (
@@ -50,7 +55,7 @@ export function Home() {
     >
       <BouncingHouse houseRef={houseRef} />
       <div className="absolute inset-0">
-        <StuckholmGlobe scrollProgress={0} onEnter={enter} transparentSky zoomRef={zoomRef} />
+        <StuckholmGlobe scrollProgress={0} onEnter={enter} transparentSky zoomRef={zoomRef} extraHoverRef={overHouseRef} />
       </div>
       <ZoomSlider valueRef={zoomRef} />
     </div>

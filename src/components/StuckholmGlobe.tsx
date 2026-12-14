@@ -1500,6 +1500,7 @@ export function StuckholmGlobe({
   onEnter,
   transparentSky = false,
   zoomRef,
+  extraHoverRef,
 }: {
   scrollProgress?: number;
   // Only the sky, stars and line grid, without the globe. Used as the faint
@@ -1515,6 +1516,8 @@ export function StuckholmGlobe({
   transparentSky?: boolean;
   // The zoom slider's value, -1 (zoomed out) to 1 (zoomed in), 0 = normal.
   zoomRef?: React.MutableRefObject<number>;
+  // See GlobeCursor: something else on the page that also shows the hand.
+  extraHoverRef?: React.MutableRefObject<((clientX: number, clientY: number) => boolean) | null>;
 }) {
   const dragRef = React.useRef<DragState>({
     dragging: false,
@@ -1612,7 +1615,7 @@ export function StuckholmGlobe({
       onPointerCancel={endDrag}
     >
       {interactive && (
-        <GlobeCursor containerRef={containerRef} interactRef={interactRef} />
+        <GlobeCursor containerRef={containerRef} interactRef={interactRef} extraHoverRef={extraHoverRef} />
       )}
       {!backgroundOnly && <ShootingStars progress={scrollProgress} />}
       {/* No tone mapping: it would grey out the pure white and darken the ink. */}
@@ -1676,9 +1679,13 @@ const ENTER_HIDDEN = `translate(${-HAND_TIP_X}px, ${-HAND_TIP_Y}px) scale(0.85)`
 function GlobeCursor({
   containerRef,
   interactRef,
+  extraHoverRef,
 }: {
   containerRef: React.RefObject<HTMLDivElement>;
   interactRef: React.MutableRefObject<InteractState>;
+  // Something else that also enters when clicked (the bouncing house on the
+  // home page): given the pointer's place on screen, says whether it's over it.
+  extraHoverRef?: React.MutableRefObject<((clientX: number, clientY: number) => boolean) | null>;
 }) {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const arrowRef = React.useRef<HTMLDivElement>(null);
@@ -1696,9 +1703,18 @@ function GlobeCursor({
       const enter = enterRef.current;
       if (!root || !container || !arrow || !enter) return;
       const it = interactRef.current;
+      // Over the crown, or over the house on the home page (her wish 14 Dec).
+      let hovering = it.hovering;
+      if (!hovering && it.pointer && extraHoverRef?.current) {
+        const r = container.getBoundingClientRect();
+        hovering = extraHoverRef.current(
+          r.left + ((it.pointer.x + 1) / 2) * r.width,
+          r.top + ((1 - it.pointer.y) / 2) * r.height
+        );
+      }
       // Out in space the ordinary mouse pointer shows (no arrow, her wish
-      // 14 Dec); only over the crown does it turn into the hand + "Enter".
-      const visible = !!it.pointer && it.active && it.hovering;
+      // 14 Dec); only over the crown or house does it turn into the hand + "Enter".
+      const visible = !!it.pointer && it.active && hovering;
       if (visible !== lastVisible) {
         lastVisible = visible;
         root.style.opacity = visible ? "1" : "0";
@@ -1712,11 +1728,11 @@ function GlobeCursor({
       root.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       const angle = Math.atan2(it.globeY - y, it.globeX - x);
       arrow.style.transform = `translate(-50%, -50%) rotate(${angle - ARROW_ANGLE}rad)`;
-      if (it.hovering !== lastHover) {
-        lastHover = it.hovering;
+      if (hovering !== lastHover) {
+        lastHover = hovering;
         arrow.style.opacity = "0";
-        enter.style.opacity = it.hovering ? "1" : "0";
-        enter.style.transform = it.hovering ? ENTER_SHOWN : ENTER_HIDDEN;
+        enter.style.opacity = hovering ? "1" : "0";
+        enter.style.transform = hovering ? ENTER_SHOWN : ENTER_HIDDEN;
       }
     };
     frame = requestAnimationFrame(tick);
@@ -1724,7 +1740,7 @@ function GlobeCursor({
       cancelAnimationFrame(frame);
       if (containerRef.current) containerRef.current.style.cursor = "";
     };
-  }, [containerRef, interactRef]);
+  }, [containerRef, interactRef, extraHoverRef]);
 
   return (
     <div
