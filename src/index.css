@@ -423,15 +423,15 @@ html.hero-light .home-ink {
 /* The beam: narrower than the crown's square, tucked up under its rim. */
 .ufo-beam { width: 72%; margin-top: -27%; }
 
-/* The UFO crown's blue light: every 9 s the beam glows blue, the light runs
+/* The UFO crown's blue light: every 9 s the beam glows blue-green (teal, 15 Dec), the light runs
    upwards, and the crown lifts a little at the same time. */
 .ufo-glow {
   position: absolute;
   inset: 0 0 12% 0;
   clip-path: polygon(30% 0, 72% 0, 97% 100%, 4% 100%);
   background:
-    repeating-linear-gradient(0deg, rgba(120, 175, 255, 0) 0 9%, rgba(150, 200, 255, 0.55) 12% 14%, rgba(120, 175, 255, 0) 17% 26%),
-    linear-gradient(180deg, rgba(90, 150, 255, 0.75), rgba(110, 170, 255, 0.25));
+    repeating-linear-gradient(0deg, rgba(80, 200, 190, 0) 0 9%, rgba(110, 220, 205, 0.55) 12% 14%, rgba(80, 200, 190, 0) 17% 26%),
+    linear-gradient(180deg, rgba(40, 180, 170, 0.75), rgba(70, 195, 185, 0.25));
   background-size: 100% 200%, 100% 100%;
   filter: blur(1.5px);
   mix-blend-mode: multiply;
@@ -446,7 +446,7 @@ html.hero-light .home-ink {
   bottom: 0;
   height: 22%;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(100, 160, 255, 0.7), rgba(100, 160, 255, 0) 70%);
+  background: radial-gradient(ellipse at center, rgba(50, 185, 175, 0.7), rgba(50, 185, 175, 0) 70%);
   mix-blend-mode: multiply;
   opacity: 0;
   pointer-events: none;
