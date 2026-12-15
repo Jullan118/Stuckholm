@@ -232,7 +232,7 @@ html.hero-light .home-ink {
   70% { transform: rotate(-2.5deg) translateY(1%); }
 }
 /* The page between home and the shop (/castle): the three portals that open
-   (1st hand, 2nd hand, Makers) give a little hop and a short shake together every 4 seconds,
+   (1st hand, 2nd hand, Art) give a little hop and a short shake together every 4 seconds,
    so you see they can be entered. On hover a portal stops shaking and grows
    as usual. */
 .house-vibrate .house-portal-art {

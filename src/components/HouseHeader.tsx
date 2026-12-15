@@ -4,7 +4,7 @@ import sceneSvg from "@/assets/house6/scene.svg?raw";
 import castleSvg from "@/assets/house6/castle.svg?raw";
 import firsthandSvg from "@/assets/house6/firsthand.svg?raw";
 import secondhandSvg from "@/assets/house6/secondhand.svg?raw";
-import artistSvg from "@/assets/house6/artist.svg?raw";
+import artSvg from "@/assets/house6/art.svg?raw";
 import uc1Svg from "@/assets/house6/uc1.svg?raw";
 import uc2Svg from "@/assets/house6/uc2.svg?raw";
 import debtSvg from "@/assets/house6/debt.svg?raw";
@@ -17,7 +17,7 @@ import { UfoSky } from "@/components/UfoCrown";
 // The shop header (every page except home), from Julia's drawing of 9 Dec
 // (nytthusoså.svg): the castle with its tall tower, bare trees, hills and a
 // town far off, stars in the sky, the castle on its plinth, and a stone wall
-// in front. The portals are the menu: 1st hand, 2nd hand and Makers open
+// in front. The portals are the menu: 1st hand, 2nd hand and Art open
 // their collection and grow to 1.25x on hover; the two "under construction"
 // portals rock on hover; "settle your debt" (with the basket) opens the cart
 // and rattles on hover. The crowns on top of the tower go home.
@@ -64,7 +64,10 @@ const PORTALS: Portal[] = [
   // Its drawn part is scaled to the old portal's drawn height (188) and
   // stands on the same floor and left edge. The box also holds the ground
   // line that runs out to the left. Still opens the artwork collection.
-  { key: "makers", label: "Makers", svg: artistSvg, x: 931.63, y: 554.44, w: 119.11, h: 191.96, handle: "artwork" },
+  // "Art" (Julia's drawing nyportart.png, 15 Dec; replaces "Makers"). Traced
+  // to art.svg; the arch is scaled to the old portal's drawn height (188) and
+  // stands on the same ground line, so the three crowns rise above it.
+  { key: "art", label: "Art", svg: artSvg, x: 921.4, y: 541.9, w: 118.2, h: 204.5, handle: "artwork" },
   { key: "uc1", label: "Under construction", svg: uc1Svg, x: 1072, y: 535, w: 90, h: 210, construction: true },
   { key: "uc2", label: "Under construction", svg: uc2Svg, x: 1197, y: 535, w: 87, h: 210, construction: true },
   { key: "debt", label: "Settle your debt (cart)", svg: debtSvg, x: 1285, y: 590, w: 101, h: 155, cart: true },
