@@ -65,9 +65,9 @@ const PORTALS: Portal[] = [
   // stands on the same floor and left edge. The box also holds the ground
   // line that runs out to the left. Still opens the artwork collection.
   // "Art" (Julia's drawing artport.svg, 15 Dec; replaces "Makers"). The arch
-  // is scaled to the old portal's drawn height (188) and stands on the same
+  // is scaled to 96 % of the old portal's drawn height (188) and stands on the same
   // ground line, so the three crowns rise above it.
-  { key: "art", label: "Art", svg: artSvg, x: 923.3, y: 540.7, w: 121.4, h: 210.2, handle: "artwork" },
+  { key: "art", label: "Art", svg: artSvg, x: 926.13, y: 548.89, w: 116.54, h: 201.79, handle: "artwork" },
   { key: "uc1", label: "Under construction", svg: uc1Svg, x: 1072, y: 535, w: 90, h: 210, construction: true },
   { key: "uc2", label: "Under construction", svg: uc2Svg, x: 1197, y: 535, w: 87, h: 210, construction: true },
   { key: "debt", label: "Settle your debt (cart)", svg: debtSvg, x: 1285, y: 590, w: 101, h: 155, cart: true },
