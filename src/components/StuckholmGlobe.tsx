@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Float, useGLTF } from "@react-three/drei";
+import type { CrownTop } from "./EnterSign";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
 import sterikFaceSvg from "@/assets/sterik-face.svg?raw";
@@ -590,11 +591,13 @@ function DriftingGlobe({
   dragRef,
   interactRef,
   glitchBoxRef,
+  crownTopRef,
 }: {
   scrollProgress: number;
   dragRef: React.MutableRefObject<DragState>;
   interactRef: React.MutableRefObject<InteractState>;
   glitchBoxRef?: React.RefObject<HTMLDivElement>;
+  crownTopRef?: React.MutableRefObject<CrownTop | null>;
 }) {
   const groupRef = React.useRef<THREE.Group>(null);
   const ringRef = React.useRef<THREE.Group>(null);
@@ -732,6 +735,23 @@ function DriftingGlobe({
     blob.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(blob);
     return (box.min.y + box.max.y) / 2;
+  }, [blob]);
+  // Points round the crown's top rim, in the blob's own space: the highest of
+  // them on screen is where the word "Enter" stands (see EnterSign). Only what
+  // is visible counts (the old globe body is hidden inside the blob).
+  const crownRim = React.useMemo(() => {
+    blob.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    blob.children.forEach((child) => {
+      if (child.visible) box.expandByObject(child);
+    });
+    box.applyMatrix4(blob.matrixWorld.clone().invert());
+    const c = box.getCenter(new THREE.Vector3());
+    const rad = (box.max.x - box.min.x) / 2;
+    return Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2;
+      return new THREE.Vector3(c.x + Math.cos(a) * rad, box.max.y, c.z + Math.sin(a) * rad);
+    });
   }, [blob]);
   const tmp = React.useMemo(
     () => ({ centre: new THREE.Vector3(), edge: new THREE.Vector3(), scale: new THREE.Vector3(), right: new THREE.Vector3() }),
@@ -918,6 +938,13 @@ function DriftingGlobe({
     it.globeY = ((1 - tmp.centre.y) / 2) * size.height;
     const edgeX = ((tmp.edge.x + 1) / 2) * size.width;
     it.globeR = Math.abs(edgeX - it.globeX);
+    if (crownTopRef) {
+      let top = -Infinity;
+      for (const p of crownRim) {
+        top = Math.max(top, tmp.edge.copy(p).applyMatrix4(blob.matrixWorld).project(camera).y);
+      }
+      crownTopRef.current = { x: it.globeX, top: ((1 - top) / 2) * size.height };
+    }
     it.active = fade > 0.4;
     if (it.pointer && it.active) {
       const px = ((it.pointer.x + 1) / 2) * size.width;
@@ -1510,6 +1537,7 @@ export function StuckholmGlobe({
   transparentSky = false,
   zoomRef,
   extraHoverRef,
+  crownTopRef,
 }: {
   scrollProgress?: number;
   // Only the sky, stars and line grid, without the globe. Used as the faint
@@ -1519,14 +1547,16 @@ export function StuckholmGlobe({
   // becomes an arrow pointing at the globe out in space, and turns into
   // "Enter" over the globe.
   onEnter?: () => void;
-  // Leave the sky colour out of the canvas, so things placed behind it (the
-  // bouncing house on the home page) show through, behind the crown. The page
+  // Leave the sky colour out of the canvas, so things placed behind it
+  // show through, behind the crown. The page
   // behind must then have the dark sky colour itself.
   transparentSky?: boolean;
   // The zoom slider's value, -1 (zoomed out) to 1 (zoomed in), 0 = normal.
   zoomRef?: React.MutableRefObject<number>;
   // See GlobeCursor: something else on the page that also shows the hand.
   extraHoverRef?: React.MutableRefObject<((clientX: number, clientY: number) => boolean) | null>;
+  // Filled in with where the crown's top is on screen (see EnterSign).
+  crownTopRef?: React.MutableRefObject<CrownTop | null>;
 }) {
   const dragRef = React.useRef<DragState>({
     dragging: false,
@@ -1651,7 +1681,7 @@ export function StuckholmGlobe({
             {/* Own loading boundary: sky and grid show at once, the crown
                 appears when its file has loaded. */}
             <React.Suspense fallback={null}>
-              <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchBoxRef={containerRef} />
+              <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchBoxRef={containerRef} crownTopRef={crownTopRef} />
             </React.Suspense>
           </ModelErrorBoundary>
         )}
@@ -1692,7 +1722,7 @@ function GlobeCursor({
 }: {
   containerRef: React.RefObject<HTMLDivElement>;
   interactRef: React.MutableRefObject<InteractState>;
-  // Something else that also enters when clicked (the bouncing house on the
+  // Something else that also enters when clicked (the word "Enter" on the
   // home page): given the pointer's place on screen, says whether it's over it.
   extraHoverRef?: React.MutableRefObject<((clientX: number, clientY: number) => boolean) | null>;
 }) {
@@ -1712,7 +1742,7 @@ function GlobeCursor({
       const enter = enterRef.current;
       if (!root || !container || !arrow || !enter) return;
       const it = interactRef.current;
-      // Over the crown, or over the house on the home page (her wish 14 Dec).
+      // Over the crown, or over the word "Enter" above it (her wish 14 Dec).
       let hovering = it.hovering;
       if (!hovering && it.pointer && extraHoverRef?.current) {
         const r = container.getBoundingClientRect();
@@ -1720,9 +1750,13 @@ function GlobeCursor({
           r.left + ((it.pointer.x + 1) / 2) * r.width,
           r.top + ((1 - it.pointer.y) / 2) * r.height
         );
+        // The hand is white and so is the box round "Enter": invert it there.
+        root.style.mixBlendMode = hovering ? "difference" : "normal";
+      } else {
+        root.style.mixBlendMode = "normal";
       }
       // Out in space the ordinary mouse pointer shows (no arrow, her wish
-      // 14 Dec); only over the crown or house does it turn into the hand + "Enter".
+      // 14 Dec); only over the crown or the word does it turn into the hand + "Enter".
       const visible = !!it.pointer && it.active && hovering;
       if (visible !== lastVisible) {
         lastVisible = visible;
