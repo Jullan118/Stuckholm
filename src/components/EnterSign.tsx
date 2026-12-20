@@ -3,7 +3,8 @@ import * as React from "react";
 // Where the crown is on screen, in pixels: its middle (x) and its top edge.
 export type CrownTop = { x: number; top: number };
 
-// The word "Enter" as plain black text in a white box, in the site's font, standing just above the crown on the home page. It follows the crown's
+// The word "Enter" as plain black text in a tight white box (the site's own font,
+// Cormorant Garamond, no margin, like the menu words on zero-editions.org), standing just above the crown on the home page. It follows the crown's
 // top when you zoom, and never goes off the top of the screen.
 // The mouse passes through it: the home page checks whether a click landed on
 // it (see signRef), so the hand cursor and dragging work as over the crown.
@@ -41,7 +42,7 @@ export function EnterSign({
       ref={signRef}
       type="button"
       onClick={onEnter}
-      className="absolute left-0 top-0 z-[5] pointer-events-none bg-white text-black text-2xl sm:text-[28px] !leading-none whitespace-nowrap px-1.5 pt-0 pb-1"
+      className="absolute left-0 top-0 z-[5] pointer-events-none bg-white text-black text-[22px] !leading-[1.1] whitespace-nowrap p-0"
     >
       Enter
     </button>

@@ -33,7 +33,8 @@ export function Home() {
   const overSignRef = React.useRef<((x: number, y: number) => boolean) | null>(null);
   overSignRef.current = (x, y) => {
     const r = signRef.current?.getBoundingClientRect();
-    return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    const slop = 12; // the word is small: a little room around it counts too
+    return !!r && x >= r.left - slop && x <= r.right + slop && y >= r.top - slop && y <= r.bottom + slop;
   };
 
   // The mouse passes through the word, so check clicks here: a short
