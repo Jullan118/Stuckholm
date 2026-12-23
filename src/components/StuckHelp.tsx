@@ -13,11 +13,11 @@ import exhibitSvg from "@/assets/house6/exhibit.svg?raw";
 // links, so you can go straight there from here. All text is as big as
 // the sub-categories in the castle wall (.label-size).
 const PLACES: { name: string; text: string; svg: string; to?: string }[] = [
-  { name: "1st Hand", text: "New clothes featuring our own designs.", svg: firsthandSvg, to: "/collections/1sthand" },
-  { name: "2nd Hand", text: "Pre-loved clothes sold by independent sellers.", svg: secondhandSvg, to: "/collections/2nd-all" },
-  { name: "Art", text: "Unique creations made by our artists and creators.", svg: artSvg, to: "/collections/artwork" },
-  { name: "Settle Your Debt", text: "Your shopping cart.", svg: debtSvg },
-  { name: "Exhibit", text: "Explore current exhibitions by our artists.", svg: exhibitSvg, to: "/exhibit" },
+  { name: "1st Hand", text: "New clothes featuring original designs.", svg: firsthandSvg, to: "/collections/1sthand" },
+  { name: "2nd Hand", text: "Pre-loved clothes from favourite wardrobes.", svg: secondhandSvg, to: "/collections/2nd-all" },
+  { name: "Art", text: "Unique creations by independent artists.", svg: artSvg, to: "/collections/artwork" },
+  { name: "Settle Your Debt", text: "Shopping cart.", svg: debtSvg },
+  { name: "Exhibit", text: "Current exhibitions featuring selected artists.", svg: exhibitSvg, to: "/exhibit" },
 ];
 
 export function StuckHelp({ onClose }: { onClose: () => void }) {
