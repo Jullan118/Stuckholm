@@ -1,20 +1,16 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
 
-// Today's date and time in Stockholm, e.g. "15 November 19:41:07". It is the
-// same for every visitor, wherever they are.
+// The time in Stockholm, e.g. "19:41:07". It is the same for every visitor,
+// wherever they are.
 function stockholmNow() {
-  const parts = new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Stockholm",
-    day: "numeric",
-    month: "long",
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
-    hour12: false,
-  }).formatToParts(new Date());
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return { date: `${get("day")} ${get("month")}`, time: `${get("hour")}:${get("minute")}:${get("second")}` };
+    hourCycle: "h23",
+  }).format(new Date());
 }
 
 function stockholmYear() {
@@ -94,13 +90,14 @@ function useFitLinksToDate(
         const gap = m.width - m.actualBoundingBoxRight;
         yearEl.style.marginRight = `${-gap}px`;
       }
-      // Likewise the date's first digit: pull it left by the empty space
-      // before its ink, so it starts on the links' left edge.
+      // Likewise the clock's first digit: pull it left by the empty space
+      // before its ink (it is centred in a box 0.62em wide), so it starts on
+      // the links' left edge.
       const first = (dateEl.textContent ?? "").trim().charAt(0);
       if (first) {
         ctx.font = `${D}px ${dateStyle.fontFamily}`;
         const m = ctx.measureText(first);
-        dateEl.style.marginLeft = `${m.actualBoundingBoxLeft}px`;
+        dateEl.style.marginLeft = `${m.actualBoundingBoxLeft - (0.62 * D - m.width) / 2}px`;
       }
     };
 
@@ -115,8 +112,8 @@ function useFitLinksToDate(
 const linkClass = "font-cormorant font-normal text-[#97989a] hover:text-black transition-colors";
 
 // Site-wide footer, at the bottom of every page (in normal document flow).
-// Left: the live date and time in Stockholm. Right: the info links over the year.
-// Right: "©" and the year. Date and year in the outlined blackletter display
+// Left: the live time in Stockholm. Right: the info links over the year.
+// Right: "©" and the year. Time and year in the outlined blackletter display
 // font; the links small, in Cormorant Garamond semibold.
 export function SiteFooter() {
   const [now, setNow] = React.useState(stockholmNow);
@@ -127,12 +124,7 @@ export function SiteFooter() {
 
   // Update every second, for the seconds.
   React.useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow((prev) => {
-        const next = stockholmNow();
-        return next.date === prev.date && next.time === prev.time ? prev : next;
-      });
-    }, 1000);
+    const timer = window.setInterval(() => setNow(stockholmNow()), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -158,11 +150,10 @@ export function SiteFooter() {
           </a>
         </div>
       <p ref={dateRef} className="blackletter-outline footer-date-size leading-none whitespace-nowrap">
-        {now.date}{" "}
-        <span className="ml-[0.35em]">
+        <span>
           {/* Each character gets a fixed width, so the clock is always equally
               wide and nothing next to it moves when the seconds change. */}
-          {now.time.split("").map((ch, i) => (
+          {now.split("").map((ch, i) => (
             <span
               key={i}
               className="inline-block text-center"
