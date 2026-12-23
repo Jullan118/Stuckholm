@@ -142,10 +142,6 @@ html.hero-light .home-ink {
 .corner-button:hover, .corner-button:focus-visible { color: #ffffff; outline: none; }
 .corner-button:hover .corner-sign-over, .corner-button:focus-visible .corner-sign-over { fill: #ffffff; }
 
-/* The portals in the help behind "Stuck?" (StuckHelp): white on black. */
-.stuck-art { filter: invert(1); }
-.stuck-art svg { display: block; }
-
 /* The shop's upper corners (ShopCorners). */
 .corner-fill { transition: color 0.2s; }
 .corner-fill.is-filled { color: #ffffff; }

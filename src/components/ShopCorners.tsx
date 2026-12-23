@@ -1,15 +1,14 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
-import { StuckHelp } from "@/components/StuckHelp";
 
 // The shop pages' upper corners, like the home page's (HomeCorners) but in
 // the footer's black lettering (Julia, 23 Dec): "Exit" (back out to the
-// crown; "Enter" sits in the same corner there) and "Stuck?", which
-// shows how to find your way (StuckHelp). They stay in place when you scroll. The lower corners are the clock and the year
+// crown; "Enter" sits in the same corner there) and "Stuckholm". They stay in
+// place when you scroll. The lower corners are the clock and the year
 // (SiteFooter).
+// A "Stuck?" guide to the portals was tried in the right corner and taken
+// out for now; it is in commit 206278b (src/components/StuckHelp.tsx).
 export function ShopCorners() {
-  const [help, setHelp] = React.useState(false);
-  const closeHelp = React.useCallback(() => setHelp(false), []);
   // Over the products the letters are filled white, so they stay readable.
   const [filled, setFilled] = React.useState(false);
   React.useEffect(() => {
@@ -24,10 +23,7 @@ export function ShopCorners() {
       <Link to="/" aria-label="Exit, to the home page" className={`${corner} shop-corner left-0`}>
         Exit
       </Link>
-      <button type="button" aria-haspopup="dialog" onClick={() => setHelp(true)} className={`${corner} shop-corner right-0`}>
-        Stuck?
-      </button>
-      {help && <StuckHelp onClose={closeHelp} />}
+      <p className={`${corner} pointer-events-none right-0`}>Stuckholm</p>
     </>
   );
 }
