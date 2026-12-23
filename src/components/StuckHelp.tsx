@@ -1,6 +1,5 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
-import { NatureQuote } from "@/components/NatureQuote";
 import { useCart } from "@/lib/cart";
 import firsthandSvg from "@/assets/house6/firsthand.svg?raw";
 import secondhandSvg from "@/assets/house6/secondhand.svg?raw";
@@ -50,11 +49,8 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div className="flex-1 flex flex-col justify-center gap-7 sm:gap-12 px-[max(4vw,20px)] py-6">
-          <div className="flex flex-col items-center gap-1.5 text-center">
-            <NatureQuote className="label-size leading-snug" />
-            <p className="label-size leading-snug">Let the portals lead the way.</p>
-          </div>
-          <ul className="grid grid-cols-1 sm:grid-cols-5 gap-y-5 sm:gap-x-6 w-full max-w-[1280px] mx-auto">
+          <p className="text-center label-size leading-snug">Let the portals lead the way.</p>
+          <ul className="grid grid-cols-1 sm:grid-cols-5 gap-y-3 sm:gap-x-4 w-full sm:max-w-[max(68vw,640px)] mx-auto">
             {PLACES.map((p) => {
               const inner = (
                 <>
