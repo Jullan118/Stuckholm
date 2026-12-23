@@ -125,6 +125,23 @@ html.hero-light .home-ink {
   text-shadow: 0.04em -0.03em 0 rgba(204, 204, 204, 0.5);
 }
 
+/* The home page's corners (HomeCorners): the same double lettering in white
+   for the black sky. A white outline on top, and a half see-through grey copy
+   slightly off behind it. */
+.corner-text {
+  font-family: "CL Antique No 55", "UnifrakturMaguntia", serif;
+  letter-spacing: 0.01em;
+  font-size: clamp(28px, 3.1vw, 50px);
+  color: transparent;
+  -webkit-text-stroke: 0.9px #ffffff;
+  text-shadow: 0.05em -0.04em 0 rgba(190, 190, 190, 0.5);
+}
+.corner-sign-over { fill: none; stroke: #ffffff; stroke-width: 0.9px; vector-effect: non-scaling-stroke; }
+.corner-sign-under { fill: rgba(190, 190, 190, 0.5); }
+.corner-button { transition: color 0.2s; }
+.corner-button:hover, .corner-button:focus-visible { color: #ffffff; outline: none; }
+.corner-button:hover .corner-sign-over, .corner-button:focus-visible .corner-sign-over { fill: #ffffff; }
+
 /* Sizes that follow the screen width, with a floor for phones and a cap for
    very wide screens. */
 .wordmark-size {
