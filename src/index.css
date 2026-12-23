@@ -142,6 +142,11 @@ html.hero-light .home-ink {
 .corner-button:hover, .corner-button:focus-visible { color: #ffffff; outline: none; }
 .corner-button:hover .corner-sign-over, .corner-button:focus-visible .corner-sign-over { fill: #ffffff; }
 
+/* The shop's upper corners (ShopCorners). */
+.corner-fill { transition: color 0.2s; }
+.corner-fill.is-filled { color: #ffffff; }
+.corner-fill.shop-corner:hover, .corner-fill.shop-corner:focus-visible { color: #191919; outline: none; }
+
 /* Sizes that follow the screen width, with a floor for phones and a cap for
    very wide screens. */
 .wordmark-size {

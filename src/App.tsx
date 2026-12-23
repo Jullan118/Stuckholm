@@ -5,6 +5,7 @@ import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation, type L
 const Router = import.meta.env.VITE_USE_HASH_ROUTER ? HashRouter : BrowserRouter;
 import { SiteHeader } from "@/components/SiteHeader";
 import { ScrollToTop } from "@/components/ScrollToTop";
+import { ShopCorners } from "@/components/ShopCorners";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CartDrawer } from "@/components/CartDrawer";
 import { CartProvider } from "@/lib/cart";
@@ -48,6 +49,7 @@ function Shell() {
       <main className="min-h-screen w-full bg-[#ffffff] flex flex-col items-center relative isolate">
         <ScrollToTop pathname={shown.pathname} />
         <SiteHeader pathname={shown.pathname} />
+        {shown.pathname !== "/exhibit" && shown.pathname !== "/" && <ShopCorners />}
 
         <Routes location={shown}>
           <Route path="/" element={<Home />} />

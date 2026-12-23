@@ -128,11 +128,32 @@ export function SiteFooter() {
     return () => window.clearInterval(timer);
   }, []);
 
+  // The clock and the year stay in the screen's lower corners the whole time,
+  // filled white so they can be read over the products; at the very bottom
+  // they sit under the links, see-through as before.
+  const [atBottom, setAtBottom] = React.useState(false);
+  React.useEffect(() => {
+    const check = () =>
+      setAtBottom(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    // The page grows when the products have loaded.
+    const grown = new ResizeObserver(check);
+    if (dateRef.current?.closest("main")) grown.observe(dateRef.current.closest("main")!);
+    return () => {
+      grown.disconnect();
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+  const pinned = `fixed bottom-[max(1.1vw,14px)] pointer-events-none corner-fill ${atBottom ? "" : "is-filled"}`;
+
   return (
     // Side margins = the grid's outermost lines. Links over the date at the
     // left, links (right-aligned) over the year at the right; the same on
     // phones, where date, time and year share one row.
-    <footer className="relative z-10 w-full mt-32 sm:mt-48 pl-[1.0828%] pr-[1.1378%] pb-6 sm:pb-8 flex flex-row justify-between items-end gap-x-4 text-black">
+    <footer className="relative z-30 w-full mt-32 sm:mt-48 px-[max(1.1vw,14px)] pb-[max(1.1vw,14px)] flex flex-row justify-between items-end gap-x-4 text-black">
       {/* Left: Shipping, Returns, Insta over the date. Right: Terms,
           Privacy, Contact over the year. The links' size is set by
           useFitLinksToDate (from the height of the clock's digits). */}
@@ -149,7 +170,7 @@ export function SiteFooter() {
             Insta
           </a>
         </div>
-      <p ref={dateRef} className="blackletter-outline footer-date-size leading-none whitespace-nowrap">
+      <p ref={dateRef} className={`${pinned} left-[max(1.1vw,14px)] blackletter-outline footer-date-size leading-none whitespace-nowrap`}>
         <span>
           {/* Each character gets a fixed width, so the clock is always equally
               wide and nothing next to it moves when the seconds change. */}
@@ -164,6 +185,8 @@ export function SiteFooter() {
           ))}
         </span>
       </p>
+      {/* The clock's place in the footer. */}
+      <div aria-hidden="true" className="footer-date-size h-[1em]" />
       </div>
 
       <div className="flex flex-col items-end gap-y-4 sm:gap-y-6">
@@ -172,7 +195,8 @@ export function SiteFooter() {
           <Link to="/privacy" className={linkClass}>Privacy</Link>
           <Link to="/contact" className={linkClass}>Contact</Link>
         </div>
-            <p ref={yearRef} className="blackletter-outline footer-date-size leading-none whitespace-nowrap text-right"><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
+            <p ref={yearRef} className={`${pinned} right-[max(1.1vw,14px)] blackletter-outline footer-date-size leading-none whitespace-nowrap text-right`}><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
+        <div aria-hidden="true" className="footer-date-size h-[1em]" />
       </div>
     </footer>
   );
