@@ -10,8 +10,8 @@ import exhibitSvg from "@/assets/house6/exhibit.svg?raw";
 
 // How to find your way, behind "Stuck?" in the shop's upper right corner:
 // the castle's own portals, white on black, with a line about each. They are
-// links, so you can go straight there from here. The text has the info
-// pages' two sizes (see Shipping.tsx): headings 18 px, the rest 14 px.
+// links, so you can go straight there from here. All text is as big as
+// the sub-categories in the castle wall (.label-size).
 const PLACES: { name: string; text: string; svg: string; to?: string }[] = [
   { name: "1st Hand", text: "New clothes featuring our own designs.", svg: firsthandSvg, to: "/collections/1sthand" },
   { name: "2nd Hand", text: "Pre-loved clothes sold by independent sellers.", svg: secondhandSvg, to: "/collections/2nd-all" },
@@ -39,7 +39,7 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
 
   const pad = "p-[max(1.1vw,14px)]";
   const item =
-    "group flex w-full sm:flex-col items-center sm:justify-start gap-5 sm:gap-6 text-left sm:text-center outline-none";
+    "group flex w-full sm:flex-col items-center sm:justify-start gap-5 sm:gap-5 text-left sm:text-center outline-none";
   return (
     <div role="dialog" aria-modal="true" aria-label="How to find your way" className="fixed inset-0 z-40 overflow-y-auto bg-black text-white">
       <div className="min-h-full flex flex-col">
@@ -51,8 +51,8 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex-1 flex flex-col justify-center gap-7 sm:gap-12 px-[max(4vw,20px)] py-6">
           <div className="flex flex-col items-center gap-1.5 text-center">
-            <NatureQuote className="text-base sm:text-lg leading-snug" />
-            <p className="text-[14px] leading-snug">The portals are the way.</p>
+            <NatureQuote className="label-size leading-snug" />
+            <p className="label-size leading-snug">The portals are the way.</p>
           </div>
           <ul className="grid grid-cols-1 sm:grid-cols-5 gap-y-5 sm:gap-x-6 w-full max-w-[1280px] mx-auto">
             {PLACES.map((p) => {
@@ -60,15 +60,15 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
                 <>
                   <span
                     aria-hidden="true"
-                    className="stuck-art block shrink-0 w-[72px] h-[84px] sm:w-full sm:h-[24vh]"
+                    className="stuck-art block shrink-0 w-[56px] h-[66px] sm:w-full sm:h-[16vh]"
                   >
                     <span className="house-portal-art block" dangerouslySetInnerHTML={{ __html: p.svg }} />
                   </span>
                   <span className="block">
-                    <span className="block font-blackletter text-base sm:text-lg leading-tight group-hover:underline group-focus-visible:underline underline-offset-4 decoration-1">
+                    <span className="block font-blackletter label-size leading-tight group-hover:underline group-focus-visible:underline underline-offset-4 decoration-1">
                       {p.name}
                     </span>
-                    <span className="block mt-1 text-[14px] leading-snug sm:text-balance">{p.text}</span>
+                    <span className="block mt-1 label-size leading-snug sm:text-balance">{p.text}</span>
                   </span>
                 </>
               );
@@ -83,7 +83,7 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
               );
             })}
           </ul>
-          <p className="text-center text-[14px] leading-snug max-w-[34em] mx-auto text-balance">
+          <p className="text-center label-size leading-snug max-w-[34em] mx-auto text-balance">
             Inside a portal, the words on the stone wall sort what you see. Exit takes you back to the crown.
           </p>
         </div>
