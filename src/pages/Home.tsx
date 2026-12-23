@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
+import { Safe3D } from "@/components/Safe3D";
 import { StuckholmGlobe } from "@/components/StuckholmGlobe";
 import { HomeCorners } from "@/components/HomeCorners";
 
@@ -27,7 +28,9 @@ export function Home() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-black overscroll-none touch-none">
       <div className="absolute inset-0">
-        <StuckholmGlobe scrollProgress={0} onEnter={enter} transparentSky zoomRef={zoomRef} />
+        <Safe3D>
+          <StuckholmGlobe scrollProgress={0} onEnter={enter} transparentSky zoomRef={zoomRef} />
+        </Safe3D>
       </div>
       <HomeCorners zoomRef={zoomRef} onEnter={enter} />
     </div>

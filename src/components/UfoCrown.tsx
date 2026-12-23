@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
+import { Safe3D } from "@/components/Safe3D";
 import { TowerGlobe } from "@/components/StuckholmGlobe";
 // Her drawing of the beam of light (14 Dec), and a mask of the sky in the
 // header drawing (white = sky), made from the drawing: the crown only shows
@@ -68,7 +69,7 @@ export function UfoCrown() {
       {/* The crown's square canvas; the crown fills its upper middle. */}
       <div className="ufo-lift">
       <div className="aspect-square w-full">
-        <TowerGlobe />
+        <Safe3D><TowerGlobe /></Safe3D>
       </div>
       {/* The beam starts right under the crown's rim. */}
       <div className="ufo-beam relative mx-auto">
