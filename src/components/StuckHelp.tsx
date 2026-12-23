@@ -52,7 +52,7 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
         <div className="flex-1 flex flex-col justify-center gap-7 sm:gap-12 px-[max(4vw,20px)] py-6">
           <div className="flex flex-col items-center gap-1.5 text-center">
             <NatureQuote className="label-size leading-snug" />
-            <p className="label-size leading-snug">The portals are the way.</p>
+            <p className="label-size leading-snug">Let the portals lead the way.</p>
           </div>
           <ul className="grid grid-cols-1 sm:grid-cols-5 gap-y-5 sm:gap-x-6 w-full max-w-[1280px] mx-auto">
             {PLACES.map((p) => {
@@ -83,9 +83,6 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
               );
             })}
           </ul>
-          <p className="text-center label-size leading-snug max-w-[34em] mx-auto text-balance">
-            Inside a portal, the words on the stone wall sort what you see. Exit takes you back to the crown.
-          </p>
         </div>
       </div>
     </div>
