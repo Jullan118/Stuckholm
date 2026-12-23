@@ -10,7 +10,8 @@ import exhibitSvg from "@/assets/house6/exhibit.svg?raw";
 
 // How to find your way, behind "Stuck?" in the shop's upper right corner:
 // the castle's own portals, white on black, with a line about each. They are
-// links, so you can go straight there from here.
+// links, so you can go straight there from here. The text has the info
+// pages' two sizes (see Shipping.tsx): headings 18 px, the rest 14 px.
 const PLACES: { name: string; text: string; svg: string; to?: string }[] = [
   { name: "1st hand", text: "New clothes with our own prints.", svg: firsthandSvg, to: "/collections/1sthand" },
   { name: "2nd hand", text: "Used clothes. There is only one of each.", svg: secondhandSvg, to: "/collections/2nd-all" },
@@ -49,9 +50,9 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div className="flex-1 flex flex-col justify-center gap-7 sm:gap-12 px-[max(4vw,20px)] py-6">
-          <div className="flex flex-col items-center gap-3 sm:gap-5 text-center">
-            <NatureQuote className="text-[25px] sm:text-[clamp(28px,2.9vw,42px)] leading-tight" />
-            <p className="text-[18px] sm:text-[22px] leading-snug">The portals are the menu. Pick one.</p>
+          <div className="flex flex-col items-center gap-1.5 text-center">
+            <NatureQuote className="text-base sm:text-lg leading-snug" />
+            <p className="text-[14px] leading-snug">The portals are the way.</p>
           </div>
           <ul className="grid grid-cols-1 sm:grid-cols-5 gap-y-5 sm:gap-x-6 w-full max-w-[1280px] mx-auto">
             {PLACES.map((p) => {
@@ -64,10 +65,10 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
                     <span className="house-portal-art block" dangerouslySetInnerHTML={{ __html: p.svg }} />
                   </span>
                   <span className="block">
-                    <span className="block font-blackletter text-[24px] sm:text-[clamp(22px,2.1vw,32px)] leading-tight group-hover:underline group-focus-visible:underline underline-offset-4 decoration-1">
+                    <span className="block font-blackletter text-base sm:text-lg leading-tight group-hover:underline group-focus-visible:underline underline-offset-4 decoration-1">
                       {p.name}
                     </span>
-                    <span className="block mt-1 text-[18px] sm:text-[20px] leading-snug">{p.text}</span>
+                    <span className="block mt-1 text-[14px] leading-snug">{p.text}</span>
                   </span>
                 </>
               );
@@ -82,7 +83,7 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
               );
             })}
           </ul>
-          <p className="text-center text-[18px] sm:text-[20px] leading-snug max-w-[34em] mx-auto text-balance">
+          <p className="text-center text-[14px] leading-snug max-w-[34em] mx-auto text-balance">
             Inside a portal, the words on the stone wall sort what you see. Exit takes you back to the crown.
           </p>
         </div>
