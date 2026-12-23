@@ -13,11 +13,11 @@ import exhibitSvg from "@/assets/house6/exhibit.svg?raw";
 // links, so you can go straight there from here. The text has the info
 // pages' two sizes (see Shipping.tsx): headings 18 px, the rest 14 px.
 const PLACES: { name: string; text: string; svg: string; to?: string }[] = [
-  { name: "1st hand", text: "New clothes with our own prints.", svg: firsthandSvg, to: "/collections/1sthand" },
-  { name: "2nd hand", text: "Used clothes. There is only one of each.", svg: secondhandSvg, to: "/collections/2nd-all" },
-  { name: "Art", text: "Things made by hand.", svg: artSvg, to: "/collections/artwork" },
-  { name: "Settle your debt", text: "Your cart. This is where you pay.", svg: debtSvg },
-  { name: "Exhibit", text: "A room with art to walk around in.", svg: exhibitSvg, to: "/exhibit" },
+  { name: "1st Hand", text: "New clothes featuring our own designs.", svg: firsthandSvg, to: "/collections/1sthand" },
+  { name: "2nd Hand", text: "Pre-loved clothes sold by independent sellers.", svg: secondhandSvg, to: "/collections/2nd-all" },
+  { name: "Art", text: "Unique creations made by our artists and creators.", svg: artSvg, to: "/collections/artwork" },
+  { name: "Settle Your Debt", text: "Your shopping cart.", svg: debtSvg },
+  { name: "Exhibit", text: "Explore current exhibitions by our artists.", svg: exhibitSvg, to: "/exhibit" },
 ];
 
 export function StuckHelp({ onClose }: { onClose: () => void }) {
@@ -68,7 +68,7 @@ export function StuckHelp({ onClose }: { onClose: () => void }) {
                     <span className="block font-blackletter text-base sm:text-lg leading-tight group-hover:underline group-focus-visible:underline underline-offset-4 decoration-1">
                       {p.name}
                     </span>
-                    <span className="block mt-1 text-[14px] leading-snug">{p.text}</span>
+                    <span className="block mt-1 text-[14px] leading-snug sm:text-balance">{p.text}</span>
                   </span>
                 </>
               );
