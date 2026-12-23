@@ -23,7 +23,7 @@ function stockholmYear() {
 // the bottom of the "y" in "Privacy" with the bottom of the digits. Measured from the real fonts in
 // the browser (after they have loaded), and again when the window resizes.
 const LINK_LINE_HEIGHT = 0.95; // line spacing used to size the links (see below)
-const LINK_SCALE = 1.2; // the links are drawn this much bigger than that fit
+const LINK_SCALE = 1.49; // the links are drawn this much bigger than that fit
 const LINK_LINE_SPACING = 1.45; // and with this line spacing (in their own size)
 
 function useFitLinksToDate(
