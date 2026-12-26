@@ -136,7 +136,13 @@ html.hero-light .home-ink {
   -webkit-text-stroke: 0.9px #ffffff;
   /* Julia's version of 26 Dec: solid light grey, moved straight to the right. */
   text-shadow: 0.052em 0.008em 0 #b2b2b2;
+  /* The words sit back a little, so the crown comes first (Julia, 26 Dec).
+     The one you can click comes up fully when the mouse is on it. */
+  opacity: 0.6;
+  transition: opacity 0.2s, color 0.2s;
 }
+.corner-text.corner-button:hover, .corner-text.corner-button:focus-visible,
+.corner-text:has(.corner-button:hover), .corner-text:has(.corner-button:focus-visible) { opacity: 1; }
 .corner-sign-over { fill: none; stroke: #ffffff; stroke-width: 0.9px; vector-effect: non-scaling-stroke; }
 .corner-sign-under { fill: #b2b2b2; }
 .corner-button { transition: color 0.2s; }
