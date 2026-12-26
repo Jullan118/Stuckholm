@@ -1,7 +1,7 @@
 // Builds the React site as a Shopify theme bundle and puts it in assets/.
 // Run with: npm run build:theme
 import { execSync } from "node:child_process";
-import { copyFileSync, mkdirSync, rmSync, readdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 // The models are served from GitHub, because theme assets cannot hold a .glb
@@ -44,6 +44,13 @@ execSync("npx vite build --config vite.theme.config.ts", {
 
 mkdirSync("assets", { recursive: true });
 copyFileSync("theme-build/stuckholm-app.js", "assets/stuckholm-app.js");
+
+// The early fetch of the crown in theme.liquid must use the same address.
+const layout = "layout/theme.liquid";
+writeFileSync(
+  layout,
+  readFileSync(layout, "utf8").replace(/\/\*CROWN\*\/.*?\/\*CROWN\*\//, `/*CROWN*/${JSON.stringify(CROWN_DETAIL_URL)}/*CROWN*/`)
+);
 
 // Favicons come from public/ so there is one source of truth.
 for (const file of ["favicon.ico", "favicon-16x16.png", "favicon-32x32.png", "apple-touch-icon.png"]) {

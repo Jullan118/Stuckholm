@@ -2,8 +2,7 @@
 // files the site uses:
 //   npm run build:crown -- path/to/crown.glb NAME
 //   -> public/models/crown-NAME.glb        the detailed crown (home page)
-//   -> public/models/crown-small-NAME.glb  the light crown (header, and shown
-//                                          first on the home page)
+//   -> public/models/crown-small-NAME.glb  the light crown (shop header)
 // Points are removed only where the surface is smooth; engravings keep theirs.
 // Use a new NAME for every new crown, since browsers keep old files.
 import { NodeIO } from "@gltf-transform/core";

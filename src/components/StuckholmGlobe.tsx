@@ -74,10 +74,13 @@ const SKY_WHITE = new THREE.Color("#ffffff");
 const STAR = "#ffffff";
 
 
-// The small crown is fetched at once on every page (it is in the shop header,
-// and the home page shows it while the detailed one loads). The detailed crown
-// is only fetched by the home page itself (see DetailedCrown).
-useGLTF.preload(CROWN_MODEL_URL);
+// Start fetching the right crown at once: the detailed one if the visitor lands
+// on the home page (nothing else competes with it), otherwise the small one in
+// the shop header. In the Shopify theme layout/theme.liquid starts the detailed
+// one even earlier, before this script has loaded.
+const LANDED_ON_HOME =
+  window.location.pathname === "/" && ["", "#", "#/"].includes(window.location.hash);
+useGLTF.preload(LANDED_ON_HOME ? CROWN_DETAIL_MODEL_URL : CROWN_MODEL_URL);
 
 // The 16 "Raven" meshes are the letters; everything else is the blob.
 // three.js turns spaces into underscores, so match on the prefix.
@@ -297,23 +300,21 @@ export function createCrownScene(
   return { ...parts, oldRing };
 }
 
-// Loads the detailed crown in the background and hands it over when ready.
-function DetailedCrown({ onReady }: { onReady: (scene: THREE.Object3D) => void }) {
-  const { scene } = useGLTF(CROWN_DETAIL_MODEL_URL);
-  React.useEffect(() => onReady(scene), [scene, onReady]);
-  return null;
-}
+// The crown comes up out of the dark when it has loaded (seconds).
+const APPEAR_SECONDS = 1.4;
 
 // Metal highlights: tones up to HIGHLIGHT_KNEE are left as they are, brighter
 // ones are rolled off softly instead of clipping to a flat white, so the
 // surface stays visible also where the light hits hardest.
 const HIGHLIGHT_KNEE = 0.3;
-function softHighlights(mat: THREE.Material) {
+function softHighlights(mat: THREE.Material, appear: { value: number }) {
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uAppear = appear;
     const k = HIGHLIGHT_KNEE.toFixed(3);
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.fragmentShader = `uniform float uAppear;\n${shader.fragmentShader}`.replace(
       "#include <colorspace_fragment>",
-      `{
+      `gl_FragColor.rgb *= uAppear;
+      {
         float peak = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
         if (peak > ${k}) {
           float rolled = 1.0 - (1.0 - ${k}) * (1.0 - ${k}) / (peak + 1.0 - 2.0 * ${k});
@@ -631,9 +632,9 @@ function DriftingGlobe({
   interactRef,
   glitchBoxRef,
   crownTopRef,
-  detailedCrown,
+  modelUrl = CROWN_DETAIL_MODEL_URL,
 }: {
-  detailedCrown: THREE.Object3D | null;
+  modelUrl?: string;
   scrollProgress: number;
   dragRef: React.MutableRefObject<DragState>;
   interactRef: React.MutableRefObject<InteractState>;
@@ -649,10 +650,11 @@ function DriftingGlobe({
   const pitchRef = React.useRef(0);
   const leanRef = React.useRef(LEAN_START); // positive = leans right
   const leanGroupRef = React.useRef<THREE.Group>(null);
-  // The small crown shows first (1 MB); the detailed one takes over, in the
-  // same place and at the same angle, as soon as it has loaded.
-  const smallCrown = useGLTF(CROWN_MODEL_URL).scene;
-  const crownScene = detailedCrown ?? smallCrown;
+  // Only the detailed crown is shown (Julia, 26 Dec: no simpler version first).
+  const crownScene = useGLTF(modelUrl).scene;
+  // Brightness while it comes up: 0 = black, 1 = fully lit.
+  const appearRef = React.useRef({ value: 0 });
+  const appearTimeRef = React.useRef(0);
   const { blob, letters, oldRing } = React.useMemo(
     () => createCrownScene(globeStandIn(), crownScene, false, false, true),
     [crownScene]
@@ -735,7 +737,7 @@ function DriftingGlobe({
       mat.envMap = env;
       mat.envMapIntensity = PEWTER.envIntensity;
       if (SHOW_WEAR) addWear(mat, mesh.userData.wearMatrix);
-      else softHighlights(mat);
+      else softHighlights(mat, appearRef.current);
       // Drawn after the glitch's static (renderOrder 1) and the face (2), so
       // the crown always stays on top.
       mat.transparent = true;
@@ -914,6 +916,10 @@ function DriftingGlobe({
   useFrame((state, delta) => {
     const group = groupRef.current;
     if (!group) return;
+
+    // Capped steps, so a slow first frame doesn't skip the fade.
+    appearTimeRef.current += Math.min(delta, 0.05);
+    appearRef.current.value = THREE.MathUtils.smoothstep(appearTimeRef.current, 0, APPEAR_SECONDS);
 
     // Fade the globe out as the page scrolls down to the white part, so it
     // is gone by the time the background is white.
@@ -1619,7 +1625,6 @@ export function StuckholmGlobe({
   // Where the press started, to tell a click from a drag.
   const downRef = React.useRef<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
-  const [detailedCrown, setDetailedCrown] = React.useState<THREE.Object3D | null>(null);
   const interactive = !!onEnter && !backgroundOnly;
 
   const setPointer = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1722,20 +1727,19 @@ export function StuckholmGlobe({
         {!backgroundOnly && <TvStatic progress={scrollProgress} look={GLITCH_STYLE} />}
         <FitCamera zoomRef={zoomRef} />
         {!backgroundOnly && (
-          // Its own boundaries: if the detailed crown is slow or fails, the
-          // small one simply stays.
-          <ModelErrorBoundary>
-            <React.Suspense fallback={null}>
-              <DetailedCrown onReady={setDetailedCrown} />
-            </React.Suspense>
-          </ModelErrorBoundary>
-        )}
-        {!backgroundOnly && (
-          <ModelErrorBoundary>
+          // Only if the detailed crown can't be fetched at all does the small
+          // one stand in for it.
+          <ModelErrorBoundary
+            fallback={
+              <React.Suspense fallback={null}>
+                <DriftingGlobe modelUrl={CROWN_MODEL_URL} scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchBoxRef={containerRef} crownTopRef={crownTopRef} />
+              </React.Suspense>
+            }
+          >
             {/* Own loading boundary: sky and grid show at once, the crown
                 appears when its file has loaded. */}
             <React.Suspense fallback={null}>
-              <DriftingGlobe detailedCrown={detailedCrown} scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchBoxRef={containerRef} crownTopRef={crownTopRef} />
+              <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchBoxRef={containerRef} crownTopRef={crownTopRef} />
             </React.Suspense>
           </ModelErrorBoundary>
         )}
@@ -2012,7 +2016,7 @@ function studioScene() {
 
 // If a 3D model can't load (a missing file, a network error), leave it out
 // instead of letting the error take down the whole page (a blank site).
-class ModelErrorBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+class ModelErrorBoundary extends React.Component<{ children: React.ReactNode; fallback?: React.ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -2021,7 +2025,7 @@ class ModelErrorBoundary extends React.Component<{ children: React.ReactNode }, 
     console.error("3D model failed to load; showing the page without it.", error);
   }
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? this.props.fallback ?? null : this.props.children;
   }
 }
 
