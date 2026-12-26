@@ -3,6 +3,7 @@ import type { ShopProduct } from "@/lib/shopProducts";
 import { isSoldOut } from "@/lib/commerce";
 import { SaleLabel, SalePrice } from "@/components/SalePrice";
 import { DRAWING_W } from "@/components/HouseHeader";
+import { imageSrcSet, sizedImage } from "@/lib/images";
 import cracksSvg from "@/assets/house6/cracks.svg?raw";
 
 // Grid of product images: two across on phones, four on wider screens.
@@ -52,7 +53,7 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
         />
       ))}
       <div className="products-on-grid">
-      {products.map((product) => (
+      {products.map((product, i) => (
         // Like Acne Studios: the whole cell (grid line to grid line) is one
         // link; the picture sits with a wide white margin inside it, name and
         // price run close to the cell's edges, and on hover the cell gets a
@@ -69,7 +70,15 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
         >
           <div className="grid-pic relative aspect-[4/5] overflow-hidden bg-white p-[5%]">
             {product.image ? (
-              <img src={product.image} alt={product.title} className="w-full h-full object-contain" />
+              <img
+                src={sizedImage(product.image, 800)}
+                srcSet={imageSrcSet(product.image)}
+                sizes="(max-width: 767px) 45vw, 22vw"
+                alt={product.title}
+                loading={i < 4 ? "eager" : "lazy"}
+                decoding="async"
+                className="w-full h-full object-contain"
+              />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-black/60">Image</div>
             )}
@@ -81,11 +90,11 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
             )}
           </div>
           {/* Name on the left and price on the right, on one line; the price
-              in light grey (RGB 204, 204, 204). Colour, if any, under the name. */}
+              in light grey (RGB 204, 204, 204), darker on phones. Colour, if any, under the name. */}
           <span className="block mt-auto px-3 sm:px-4 label-size leading-snug text-black">
             <span className="flex items-baseline justify-between gap-3">
               <span className="min-w-0">{product.title}</span>
-              <SalePrice product={product} className="shrink-0" priceClassName="text-[rgb(204,204,204)]" />
+              <SalePrice product={product} className="shrink-0" priceClassName="text-[#757575] sm:text-[rgb(204,204,204)]" />
             </span>
             {product.colour && <span className="block">{product.colour}</span>}
           </span>

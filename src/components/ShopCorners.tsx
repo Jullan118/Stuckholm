@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { CartTag } from "@/components/CartTag";
 
 // The shop pages' upper corners, like the home page's (HomeCorners) but in
 // the footer's black lettering (Julia, 23 Dec): "Exit" (back out to the
@@ -10,13 +11,15 @@ import { Link } from "react-router-dom";
 export function ShopCorners() {
   // Filled white, exactly like the clock and the year in the lower corners
   // (Julia, 26 Dec: all four corners the same), also over the products.
-  const corner = `fixed top-0 z-30 p-[max(1.1vw,14px)] blackletter-outline footer-date-size leading-none whitespace-nowrap corner-fill is-filled`;
+  // Phones: toned down to 50 %, and the cart takes the year's corner.
+  const corner = `fixed top-0 z-30 p-[max(1.1vw,14px)] blackletter-outline footer-date-size leading-none whitespace-nowrap corner-fill is-filled max-sm:opacity-50`;
   return (
     <>
       <Link to="/" aria-label="Exit, to the home page" className={`${corner} shop-corner left-0`}>
         Exit
       </Link>
       <p className={`${corner} pointer-events-none right-0`}>Stuckholm</p>
+      <CartTag className="sm:hidden fixed right-0 bottom-0 z-30" />
     </>
   );
 }

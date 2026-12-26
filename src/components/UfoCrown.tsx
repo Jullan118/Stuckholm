@@ -20,7 +20,9 @@ const SPEED = 18; // pixels per second, in each direction
 // behind the house.
 const LOWEST = 620 / 965;
 
-export function UfoCrown() {
+// highest: how far above the drawing's top edge the crown's box may go, as a
+// share of the box (its upper quarter is empty). Used by the low phone header.
+export function UfoCrown({ lowest = LOWEST, highest = 0 }: { lowest?: number; highest?: number }) {
   const ref = React.useRef<HTMLAnchorElement>(null);
 
   React.useEffect(() => {
@@ -44,20 +46,21 @@ export function UfoCrown() {
       const size = el.offsetWidth; // the crown's square box
       const minX = Math.max(0, c.left - b.left);
       const maxX = Math.max(minX, Math.min(b.width, c.right - b.left) - size);
-      const maxY = Math.max(0, b.height * LOWEST - size);
+      const minY = -size * highest;
+      const maxY = Math.max(minY, b.height * lowest - size);
       // Start where the crown used to be: top right of what shows.
-      if (x < 0) { x = minX + (maxX - minX) * 0.92; y = 0; }
+      if (x < 0) { x = minX + (maxX - minX) * 0.92; y = minY; }
       if (!reduce) { x += vx * dt; y += vy * dt; }
       if (x <= minX) { x = minX; vx = Math.abs(vx); }
       if (x >= maxX) { x = maxX; vx = -Math.abs(vx); }
-      if (y <= 0) { y = 0; vy = Math.abs(vy); }
+      if (y <= minY) { y = minY; vy = Math.abs(vy); }
       if (y >= maxY) { y = maxY; vy = -Math.abs(vy); }
       el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [lowest, highest]);
 
   return (
     <Link
@@ -85,8 +88,17 @@ export function UfoCrown() {
 }
 
 // The sky over the whole header drawing, masked so that only the sky shows.
-export function UfoSky() {
-  const mask = `url(${skyMaskUrl})`;
+// Phones pass the mask of their own cut of the drawing (PhoneHeader).
+export function UfoSky({
+  maskUrl = skyMaskUrl,
+  lowest,
+  highest,
+}: {
+  maskUrl?: string;
+  lowest?: number;
+  highest?: number;
+}) {
+  const mask = `url(${maskUrl})`;
   return (
     <div
       className="pointer-events-none absolute inset-0 z-30"
@@ -97,7 +109,7 @@ export function UfoSky() {
         WebkitMaskSize: "100% 100%",
       } as React.CSSProperties}
     >
-      <UfoCrown />
+      <UfoCrown lowest={lowest} highest={highest} />
     </div>
   );
 }

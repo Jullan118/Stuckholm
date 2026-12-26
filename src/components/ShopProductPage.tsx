@@ -4,6 +4,9 @@ import { SizeGuide } from "@/components/SizeGuide";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { AddToCart } from "@/components/AddToCart";
+import { PhoneGallery } from "@/components/PhoneProduct";
+import { useMedia } from "@/lib/useMedia";
+import { sizedImage } from "@/lib/images";
 import { GreyStarfield } from "@/components/GreyStarfield";
 import type { ShopProduct } from "@/lib/shopProducts";
 
@@ -20,6 +23,7 @@ export function ShopProductPage({
   backLabel: string;
 }) {
   const navigate = useNavigate();
+  const isPhone = useMedia("(max-width: 767px)");
   const location = useLocation();
   const images = product.images;
   const [activeIndex, setActiveIndex] = React.useState(0);
@@ -76,7 +80,9 @@ export function ShopProductPage({
       <div className="flex flex-col md:flex-row gap-10">
         {/* Image carousel: one big image with prev/next arrows, thumbnails below */}
         <div className="w-full md:w-3/5 flex-shrink-0">
-          {images.length > 0 ? (
+          {isPhone && images.length > 0 ? (
+            <PhoneGallery images={images} alt={product.title} index={activeIndex} onIndex={setActiveIndex} onOpen={setLightboxIndex} />
+          ) : images.length > 0 ? (
             <>
               <div className="flex items-center justify-center gap-3">
                 {images.length > 1 && (
@@ -96,7 +102,7 @@ export function ShopProductPage({
                   className="w-full cursor-zoom-in"
                   aria-label="View image larger"
                 >
-                  <img src={current} alt={product.title} className="w-full h-auto block" />
+                  <img src={sizedImage(current, 1600)} alt={product.title} className="w-full h-auto block" />
                 </button>
 
                 {images.length > 1 && (
@@ -123,7 +129,7 @@ export function ShopProductPage({
                       }`}
                       aria-label={`View image ${i + 1}`}
                     >
-                      <img src={src} alt="" className="w-full h-full object-cover" />
+                      <img src={sizedImage(src, 160)} alt="" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

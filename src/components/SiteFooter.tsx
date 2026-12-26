@@ -179,7 +179,8 @@ export function SiteFooter() {
           <Link to="/privacy" className={linkClass}>Privacy</Link>
           <Link to="/contact" className={linkClass}>Contact</Link>
         </div>
-            <p ref={yearRef} className={`${pinned} right-[max(1.1vw,14px)] blackletter-outline footer-date-size leading-none whitespace-nowrap text-right`}><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
+            {/* Phones: the cart sits in this corner instead (ShopCorners). */}
+            <p ref={yearRef} className={`${pinned} max-sm:hidden right-[max(1.1vw,14px)] blackletter-outline footer-date-size leading-none whitespace-nowrap text-right`}><span className="text-[0.55em] align-[0.35em] mr-[0.3em]">©</span>{stockholmYear()}</p>
         <div aria-hidden="true" className="footer-date-size h-[1em]" />
       </div>
     </footer>

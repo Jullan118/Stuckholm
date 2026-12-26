@@ -443,6 +443,15 @@ html.hero-light .home-ink {
 @media (min-width: 640px) {
   .ufo-crown { width: 8%; }
 }
+/* Phones: a share of the zoomed-in castle (PhoneHeader). */
+.house-phone .ufo-crown { width: 26%; }
+.house-phone .house-svg svg { height: 100%; }
+/* Phones: the wall's lines, and the names in its stones. */
+.phone-wall path { vector-effect: non-scaling-stroke; }
+.stone-size { font-size: clamp(14px, 4.35vw, 20px); }
+/* Sideways rows you swipe (product pictures): no scroll bar. */
+.swipe-row { scrollbar-width: none; }
+.swipe-row::-webkit-scrollbar { display: none; }
 /* The beam: narrower than the crown's square, tucked up under its rim. */
 .ufo-beam { width: 72%; margin-top: -27%; }
 

@@ -13,6 +13,8 @@ import { CATEGORIES, FIRSTHAND_HANDLE } from "@/lib/categories";
 import { hasFilter as collectionHasFilter, parseSort, sortOptions, withSort, type SortKey } from "@/lib/sortProducts";
 import { useCart } from "@/lib/cart";
 import { UfoSky } from "@/components/UfoCrown";
+import { PhoneHeader } from "@/components/PhoneHeader";
+import { useMedia } from "@/lib/useMedia";
 
 // The shop header (every page except home), from Julia's drawing of 9 Dec
 // (nytthusoså.svg): the castle with its tall tower, bare trees, hills and a
@@ -101,12 +103,6 @@ const CROWN_BOX = {
   size: CROWN_SIZE,
 };
 
-// Phones: the part of the drawing that shows, around the whole castle.
-// Phones: the stones of the wall that show in the phone cut (MOBILE_CROP),
-// the first and last only partly. The sub-categories go in these, two
-// courses, in list order (Julia, 10 Dec: "alternativ 2" until she draws a
-// wall made for phones). Anything that doesn't fit goes in a row below.
-const PHONE_WALL_CELLS = [262, 482, 717, 945, 1188, 1405, 1562];
 // Phones: a wider cut (was x 395, w 1035) so the house is smaller with more
 // of the trees and sky around it; centred on the castle as before.
 const MOBILE_CROP = { x: 262, w: 1300 };
@@ -118,7 +114,7 @@ function Svg({ markup, className, style }: { markup: string; className?: string;
 const pctX = (v: number) => `${(v / DRAWING_W) * 100}%`;
 // The sort menu: reads "Filter", and a native drop-down (laid
 // invisibly over the whole cell) opens on click, so it works on every device.
-function SortMenu({
+export function SortMenu({
   handle,
   sort,
   onChange,
@@ -157,7 +153,13 @@ function SortMenu({
   );
 }
 
+// Phones get their own cut of the castle (Julia, 26 Dec, "1c").
 export function HouseHeader({ pathname }: { pathname: string }) {
+  const isPhone = useMedia("(max-width: 639px)");
+  return isPhone ? <PhoneHeader pathname={pathname} /> : <WideHeader pathname={pathname} />;
+}
+
+function WideHeader({ pathname }: { pathname: string }) {
   // On /castle the whole drawing of 10 Dec shows, with no wall.
   const isCastle = pathname === "/castle";
   const headerH = isCastle ? CASTLE_H : HEADER_H;
@@ -188,25 +190,6 @@ export function HouseHeader({ pathname }: { pathname: string }) {
   const hasFilter = !!routeHandle && collectionHasFilter(routeHandle);
   const keepSort = withSort(listSearch, sort);
 
-  // Phones: which sub-category goes in which visible stone. Two courses of
-  // PHONE_WALL_CELLS; the first course takes phoneFirstRow names (or as
-  // many as fit), the second starts one stone in when the Filter menu takes
-  // its first stone.
-  const phoneStones = React.useMemo(() => {
-    const perRow = PHONE_WALL_CELLS.length - 1;
-    const first = Math.min(currentCategory?.phoneFirstRow ?? perRow, perRow);
-    const placed: { child: (typeof subs)[number]; row: number; col: number }[] = [];
-    const leftover: typeof subs = [];
-    subs.forEach((child, i) => {
-      if (i < first) placed.push({ child, row: 0, col: i });
-      else {
-        const col = i - first + (hasFilter ? 1 : 0);
-        if (col < perRow) placed.push({ child, row: 1, col });
-        else leftover.push(child);
-      }
-    });
-    return { placed, leftover };
-  }, [subs, currentCategory, hasFilter]);
   const setSort = (next: SortKey) => {
     if (routeHandle) navigate(`/collections/${routeHandle}${withSort(listSearch, next)}`, { replace: true });
   };
@@ -311,42 +294,8 @@ export function HouseHeader({ pathname }: { pathname: string }) {
           );
         })}
 
-        {/* Phones: the sub-categories in the stones that show (smaller text). */}
-        <div className="sm:hidden">
-          {phoneStones.placed.map(({ child, row, col }) => {
-            const left = PHONE_WALL_CELLS[col];
-            const right = PHONE_WALL_CELLS[col + 1];
-            const active = routeHandle === child.handle;
-            return (
-              <Link
-                key={child.handle}
-                to={`/collections/${child.handle}${keepSort}`}
-                aria-current={active ? "page" : undefined}
-                className="absolute flex items-center justify-center font-cormorant text-black leading-none whitespace-nowrap text-[10px]"
-                style={{ left: pctX(left), width: pctX(right - left), top: pctY(WALL_ROWS[row]), height: pctH(WALL_ROWS[row + 1] - WALL_ROWS[row]) }}
-              >
-                <span className={active ? "underline underline-offset-2 decoration-1" : ""}>{child.label}</span>
-              </Link>
-            );
-          })}
-          {hasFilter && routeHandle && (
-            <SortMenu
-              handle={routeHandle}
-              sort={sort}
-              onChange={setSort}
-              className="absolute flex items-center justify-center font-cormorant text-black leading-none text-[10px]"
-              style={{
-                left: pctX(PHONE_WALL_CELLS[0]),
-                width: pctX(PHONE_WALL_CELLS[1] - PHONE_WALL_CELLS[0]),
-                top: pctY(WALL_ROWS[1]),
-                height: pctH(WALL_ROWS[2] - WALL_ROWS[1]),
-              }}
-            />
-          )}
-        </div>
-
         {/* The sub-categories, one in each stone of the wall (wider
-            screens; phones get the block above). */}
+            screens; phones have their own header, see PhoneHeader). */}
         <div className="hidden sm:block">
           {subs.map((child, i) => {
             // Fill the first course, then the second; with many names,
@@ -399,24 +348,6 @@ export function HouseHeader({ pathname }: { pathname: string }) {
       </div>
     </header>
 
-    {/* Phones: any sub-categories that didn't fit in the stones, in a row below. */}
-    {phoneStones.leftover.length > 0 && (
-      <nav className="sm:hidden relative z-20 w-full flex flex-wrap justify-start gap-x-3 gap-y-2 px-4 pt-3 pb-4">
-        {phoneStones.leftover.map((child) => {
-          const active = routeHandle === child.handle;
-          return (
-            <Link
-              key={child.handle}
-              to={`/collections/${child.handle}${keepSort}`}
-              aria-current={active ? "page" : undefined}
-              className={`font-cormorant text-black label-size leading-none whitespace-nowrap ${active ? "underline underline-offset-4" : ""}`}
-            >
-              {child.label}
-            </Link>
-          );
-        })}
-      </nav>
-    )}
     </>
   );
 }

@@ -1,6 +1,9 @@
 import { SalePrice } from "@/components/SalePrice";
 import * as React from "react";
 import { SizeGuide } from "@/components/SizeGuide";
+import { PhoneProduct, PhoneProductTop } from "@/components/PhoneProduct";
+import { useMedia } from "@/lib/useMedia";
+import { sizedImage } from "@/lib/images";
 import { DriftingStars } from "@/components/DriftingStars";
 import { useNavigate, useParams } from "react-router-dom";
 import { AddToCart } from "@/components/AddToCart";
@@ -21,6 +24,13 @@ export function ProductPanel() {
   const navigate = useNavigate();
   const [open, setOpen] = React.useState(false);
   const closing = React.useRef(false);
+  const isPhone = useMedia("(max-width: 767px)");
+
+  // Another product in the same panel ("More from …" on phones): from the top.
+  const boxRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    boxRef.current?.scrollTo(0, 0);
+  }, [slug]);
 
   // Slide in on the next frame (so the transition runs).
   React.useEffect(() => {
@@ -63,6 +73,7 @@ export function ProductPanel() {
       />
 
       <div
+        ref={boxRef}
         role="dialog"
         aria-modal="true"
         aria-label={state.status === "ready" && state.data ? state.data.title : "Product"}
@@ -79,9 +90,12 @@ export function ProductPanel() {
             <DriftingStars opacity={0.2} />
           </div>
         </div>
-        <div className="absolute top-5 left-6 md:left-10 z-10">
-          <CloseButton onClick={close} />
-        </div>
+        {!isPhone && (
+          <div className="absolute top-5 left-6 md:left-10 z-10">
+            <CloseButton onClick={close} />
+          </div>
+        )}
+        {isPhone && <PhoneProductTop onClose={close} />}
         {state.status === "loading" && (
           <div className="p-6 md:p-10 pt-14 md:pt-[4.5rem]">
             <p className="text-black/50 text-sm">Loading…</p>
@@ -94,7 +108,13 @@ export function ProductPanel() {
             </p>
           </div>
         )}
-        {state.status === "ready" && state.data && <PanelContent product={state.data} />}
+        {state.status === "ready" &&
+          state.data &&
+          (isPhone ? (
+            <PhoneProduct key={state.data.handle} product={state.data} />
+          ) : (
+            <PanelContent product={state.data} />
+          ))}
       </div>
     </div>
   );
@@ -224,7 +244,7 @@ function PanelContent({ product }: { product: ShopProduct }) {
                 className="h-full w-full flex items-center justify-center cursor-zoom-in"
                 aria-label="View picture larger"
               >
-                <FadeImage key={images[active]} src={images[active]} alt={product.title} />
+                <FadeImage key={images[active]} src={sizedImage(images[active], 1600)} alt={product.title} />
               </button>
               {images.length > 1 && (
                 <>
@@ -265,7 +285,7 @@ function PanelContent({ product }: { product: ShopProduct }) {
                       i === active ? "opacity-100 outline outline-1 outline-black outline-offset-2" : "opacity-50 hover:opacity-100"
                     }`}
                   >
-                    <img src={src} alt="" className="w-full h-full object-cover" />
+                    <img src={sizedImage(src, 120)} alt="" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
