@@ -1,11 +1,11 @@
 // Builds the React site as a Shopify theme bundle and puts it in assets/.
 // Run with: npm run build:theme
 import { execSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-// The models are served from GitHub, because theme assets cannot hold a .glb
-// file. The repo must stay public.
+// The models' addresses on GitHub: the backup if the theme's own copies (see
+// below) can't be fetched. The repo must stay public.
 
 // The crown on the home page. From the
 // consume-nav branch: the live Shopify theme follows that branch, and the
@@ -45,11 +45,30 @@ execSync("npx vite build --config vite.theme.config.ts", {
 mkdirSync("assets", { recursive: true });
 copyFileSync("theme-build/stuckholm-app.js", "assets/stuckholm-app.js");
 
-// The early fetch of the crown in theme.liquid must use the same address.
+// The crowns also go into the theme itself, so the page doesn't depend on
+// GitHub: as text (base64) in script files of about 1.6 MB each. See
+// src/lib/models.ts, which puts them together again.
+for (const f of readdirSync("assets")) if (/^model-.*\.js$/.test(f)) rmSync(path.join("assets", f));
+const PART = 1_200_000; // bytes, a multiple of 3
+const models = {};
+for (const [name, url] of [["crown", CROWN_DETAIL_URL], ["crown-small", CROWN_URL]]) {
+  const file = path.basename(url);
+  const data = readFileSync(path.join("public/models", file));
+  models[name] = [];
+  for (let i = 0; i * PART < data.length; i++) {
+    const out = `model-${file.replace(".glb", "")}-${i}.js`;
+    const text = data.subarray(i * PART, (i + 1) * PART).toString("base64");
+    writeFileSync(path.join("assets", out), `(window.__modelText=window.__modelText||{})["${name}-${i}"]="${text}";\n`);
+    models[name].push(out);
+  }
+}
+const list = Object.entries(models)
+  .map(([name, files]) => `"${name}": [${files.map((f) => `"{{ '${f}' | asset_url }}"`).join(", ")}]`)
+  .join(", ");
 const layout = "layout/theme.liquid";
 writeFileSync(
   layout,
-  readFileSync(layout, "utf8").replace(/\/\*CROWN\*\/.*?\/\*CROWN\*\//, `/*CROWN*/${JSON.stringify(CROWN_DETAIL_URL)}/*CROWN*/`)
+  readFileSync(layout, "utf8").replace(/\/\*MODELS\*\/.*?\/\*MODELS\*\//, () => `/*MODELS*/{ ${list} }/*MODELS*/`)
 );
 
 // Favicons come from public/ so there is one source of truth.

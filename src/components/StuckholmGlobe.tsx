@@ -4,6 +4,7 @@ import { Billboard, Float, useGLTF } from "@react-three/drei";
 import type { CrownTop } from "./EnterSign";
 import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
+import { preloadModel, useModelUrl, type ModelSource } from "@/lib/models";
 import sterikFaceSvg from "@/assets/sterik-face.svg?raw";
 
 // Julia's crown of 26 Dec ( "Stuck in Stockholm" engraved
@@ -15,6 +16,8 @@ export const CROWN_DETAIL_MODEL_URL: string =
   (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-26dec-v2.glb";
 export const CROWN_MODEL_URL: string =
   (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown-small-26dec-v2.glb";
+const CROWN_DETAIL: ModelSource = { name: "crown", url: CROWN_DETAIL_MODEL_URL };
+const CROWN_SMALL: ModelSource = { name: "crown-small", url: CROWN_MODEL_URL };
 // Crown width compared with the globe's (1 = as wide as the globe was).
 const CROWN_SIZE = 1.15;
 // Crown look: the globe's grey and see-through, plus darkened creases so the
@@ -80,7 +83,7 @@ const STAR = "#ffffff";
 // one even earlier, before this script has loaded.
 const LANDED_ON_HOME =
   window.location.pathname === "/" && ["", "#", "#/"].includes(window.location.hash);
-useGLTF.preload(LANDED_ON_HOME ? CROWN_DETAIL_MODEL_URL : CROWN_MODEL_URL);
+preloadModel(LANDED_ON_HOME ? CROWN_DETAIL : CROWN_SMALL);
 
 // The 16 "Raven" meshes are the letters; everything else is the blob.
 // three.js turns spaces into underscores, so match on the prefix.
@@ -632,9 +635,9 @@ function DriftingGlobe({
   interactRef,
   glitchBoxRef,
   crownTopRef,
-  modelUrl = CROWN_DETAIL_MODEL_URL,
+  model = CROWN_DETAIL,
 }: {
-  modelUrl?: string;
+  model?: ModelSource;
   scrollProgress: number;
   dragRef: React.MutableRefObject<DragState>;
   interactRef: React.MutableRefObject<InteractState>;
@@ -651,7 +654,7 @@ function DriftingGlobe({
   const leanRef = React.useRef(LEAN_START); // positive = leans right
   const leanGroupRef = React.useRef<THREE.Group>(null);
   // Only the detailed crown is shown (Julia, 26 Dec: no simpler version first).
-  const crownScene = useGLTF(modelUrl).scene;
+  const crownScene = useGLTF(useModelUrl(model)).scene;
   // Brightness while it comes up: 0 = black, 1 = fully lit.
   const appearRef = React.useRef({ value: 0 });
   const appearTimeRef = React.useRef(0);
@@ -1625,6 +1628,24 @@ export function StuckholmGlobe({
   // Where the press started, to tell a click from a drag.
   const downRef = React.useRef<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
+  // Browsers sometimes drop a page's 3D drawing (a phone tab in the
+  // background, many tabs open). Then the scene is built up again.
+  const [canvasKey, setCanvasKey] = React.useState(0);
+  const watchContext = React.useCallback(({ gl }: { gl: THREE.WebGLRenderer }) => {
+    const canvas = gl.domElement;
+    canvas.addEventListener("webglcontextlost", () => {
+      const rebuild = () => {
+        // Taken off the page already: leaving the page, nothing to restore.
+        if (!canvas.isConnected) return;
+        if (document.visibilityState !== "visible") {
+          document.addEventListener("visibilitychange", rebuild, { once: true });
+          return;
+        }
+        setCanvasKey((k) => k + 1);
+      };
+      window.setTimeout(rebuild, 300);
+    });
+  }, []);
   const interactive = !!onEnter && !backgroundOnly;
 
   const setPointer = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1709,6 +1730,8 @@ export function StuckholmGlobe({
       {!backgroundOnly && <ShootingStars progress={scrollProgress} />}
       {/* No tone mapping: it would grey out the pure white and darken the ink. */}
       <Canvas
+        key={canvasKey}
+        onCreated={watchContext}
         dpr={[1, 2]} // full sharpness on retina screens (was 1.5)
         camera={{ position: [CAM_X, CAM_Y, CAM_Z], fov: 45, far: SKY_FAR }}
         gl={{ toneMapping: THREE.NoToneMapping }}
@@ -1731,9 +1754,11 @@ export function StuckholmGlobe({
           // one stand in for it.
           <ModelErrorBoundary
             fallback={
+              <ModelErrorBoundary>
               <React.Suspense fallback={null}>
-                <DriftingGlobe modelUrl={CROWN_MODEL_URL} scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchBoxRef={containerRef} crownTopRef={crownTopRef} />
+                <DriftingGlobe model={CROWN_SMALL} scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchBoxRef={containerRef} crownTopRef={crownTopRef} />
               </React.Suspense>
+              </ModelErrorBoundary>
             }
           >
             {/* Own loading boundary: sky and grid show at once, the crown
@@ -1935,7 +1960,7 @@ const TOWER_CROWN_OPACITY = 0.7; // 70 % (Julia, 14 Dec)
 // HouseHeader). Same model as the big one on the home page, leaning to the
 // side and slowly spinning, on a transparent background.
 function TowerGlobeModel() {
-  const crownGltf = useGLTF(CROWN_MODEL_URL);
+  const crownGltf = useGLTF(useModelUrl(CROWN_SMALL));
   const { gl } = useThree();
   const { blob, letters } = React.useMemo(() => {
     // No letter ring (like the home page), and pewter like the home crown.
