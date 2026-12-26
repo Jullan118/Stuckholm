@@ -6,19 +6,17 @@ const inStockholm = (o: Intl.DateTimeFormatOptions) =>
 const stockholmTime = () =>
   inStockholm({ hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
-// The four corners of the home page, in CL Antique No 55: a white outline over
-// a solid grey copy moved to the right (Julia, 26 Dec). Enter (top left),
+// The four corners of the home page, in CL Antique No 55: only white
+// outlines (Julia, 26 Dec). Enter (top left),
 // Stuckholm (top right, the same place as in the shop), the time in Stockholm
 // (bottom left) and Zoom with + over - (bottom right).
 const ZOOM_STEP = 0.25; // of the way from normal (0) to fully in (1) or out (-1)
 
-// The font has no + or -, so they are drawn: a grey copy slightly off, and a
-// white outline on top, like the letters.
+// The font has no + or -, so they are drawn as outlines, like the letters.
 function Sign({ plus }: { plus: boolean }) {
   const d = plus ? "M8.5 1.5h3v7h7v3h-7v7h-3v-7h-7v-3h7z" : "M1.5 8.5h17v3h-17z";
   return (
     <svg viewBox="0 0 21 20" className="block w-[0.5em] h-[0.48em] overflow-visible" aria-hidden="true">
-      <path d={d} transform="translate(2 0.3)" className="corner-sign-under" />
       <path d={d} className="corner-sign-over" />
     </svg>
   );
