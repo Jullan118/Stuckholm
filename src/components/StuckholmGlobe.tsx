@@ -6,15 +6,15 @@ import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
 import sterikFaceSvg from "@/assets/sterik-face.svg?raw";
 
-// Julia's weathered crown of 10 Dec (crown.glb, with its own textures; "Stuck in Stockholm" engraved
+// Julia's crown of 26 Dec ( "Stuck in Stockholm" engraved
 // on its band), on the home page in detail. Both files are made by
 // scripts/build-crown.mjs from Julia's Rhino export (5.2 million triangles
 // brought down to 1 million, where no difference shows on screen). The header's small crown (CROWN_MODEL_URL) is the same
 // crown, simplified, since it is shown tiny.
 export const CROWN_DETAIL_MODEL_URL: string =
-  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-26dec.glb";
+  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-26dec-v2.glb";
 export const CROWN_MODEL_URL: string =
-  (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown-small-10dec.glb";
+  (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown-small-26dec-v2.glb";
 // Crown width compared with the globe's (1 = as wide as the globe was).
 const CROWN_SIZE = 1.15;
 // Crown look: the globe's grey and see-through, plus darkened creases so the
