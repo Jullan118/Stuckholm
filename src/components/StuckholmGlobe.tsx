@@ -6,18 +6,13 @@ import GravityGrid, { type Well } from "./GravityGrid";
 import * as THREE from "three";
 import sterikFaceSvg from "@/assets/sterik-face.svg?raw";
 
-// The blob is a Rhino/Grasshopper export (blobben.glb). It is re-centred and
-// re-scaled in code, so the file's own units don't matter.
-export const BLOB_MODEL_URL: string =
-  (import.meta.env.VITE_BLOB_MODEL_URL as string | undefined) || "/models/globe-letters.glb";
-// The crown (Julia's model) stands where the globe body was. The globe file
-// now only supplies the letter ring (its body is hidden).
 // Julia's weathered crown of 10 Dec (crown.glb, with its own textures; "Stuck in Stockholm" engraved
-// on its band), on the home page at full detail: compressed with meshopt,
-// nothing simplified. The header's small crown (CROWN_MODEL_URL) is the same
+// on its band), on the home page in detail. Both files are made by
+// scripts/build-crown.mjs from Julia's Rhino export (5.2 million triangles
+// brought down to 1 million, where no difference shows on screen). The header's small crown (CROWN_MODEL_URL) is the same
 // crown, simplified, since it is shown tiny.
 export const CROWN_DETAIL_MODEL_URL: string =
-  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-10dec.glb";
+  (import.meta.env.VITE_CROWN_DETAIL_MODEL_URL as string | undefined) || "/models/crown-26dec.glb";
 export const CROWN_MODEL_URL: string =
   (import.meta.env.VITE_CROWN_MODEL_URL as string | undefined) || "/models/crown-small-10dec.glb";
 // Crown width compared with the globe's (1 = as wide as the globe was).
@@ -79,9 +74,10 @@ const SKY_WHITE = new THREE.Color("#ffffff");
 const STAR = "#ffffff";
 
 
-useGLTF.preload(BLOB_MODEL_URL);
+// The small crown is fetched at once on every page (it is in the shop header,
+// and the home page shows it while the detailed one loads). The detailed crown
+// is only fetched by the home page itself (see DetailedCrown).
 useGLTF.preload(CROWN_MODEL_URL);
-useGLTF.preload(CROWN_DETAIL_MODEL_URL);
 
 // The 16 "Raven" meshes are the letters; everything else is the blob.
 // three.js turns spaces into underscores, so match on the prefix.
@@ -196,6 +192,20 @@ export function createBlobFromModel(scene: THREE.Object3D, fillColor: string = G
   return { blob: root, letters };
 }
 
+// The old globe is never shown any more: it only gave the crown its size and
+// place. This empty box has exactly the globe body's measurements, so the
+// crown stays as it was without fetching the globe's 1.4 MB file.
+function globeStandIn() {
+  const box = new THREE.Box3(new THREE.Vector3(-0.113897, 0.010032, -0.113900), new THREE.Vector3(0.113235, 0.299809, 0.113900));
+  const size = box.getSize(new THREE.Vector3());
+  const geometry = new THREE.BoxGeometry(size.x, size.y, size.z).translate(
+    ...(box.getCenter(new THREE.Vector3()).toArray() as [number, number, number])
+  );
+  const root = new THREE.Group();
+  root.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial()));
+  return root;
+}
+
 // The globe's parts with the crown in place of the globe body: the body is
 // hidden (it only gives the size and centre), the crown is centred where the
 // globe was and scaled to its width, and the letter cross on top is dropped.
@@ -285,6 +295,35 @@ export function createCrownScene(
   });
   blob.add(crown);
   return { ...parts, oldRing };
+}
+
+// Loads the detailed crown in the background and hands it over when ready.
+function DetailedCrown({ onReady }: { onReady: (scene: THREE.Object3D) => void }) {
+  const { scene } = useGLTF(CROWN_DETAIL_MODEL_URL);
+  React.useEffect(() => onReady(scene), [scene, onReady]);
+  return null;
+}
+
+// Metal highlights: tones up to HIGHLIGHT_KNEE are left as they are, brighter
+// ones are rolled off softly instead of clipping to a flat white, so the
+// surface stays visible also where the light hits hardest.
+const HIGHLIGHT_KNEE = 0.3;
+function softHighlights(mat: THREE.Material) {
+  mat.onBeforeCompile = (shader) => {
+    const k = HIGHLIGHT_KNEE.toFixed(3);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <colorspace_fragment>",
+      `{
+        float peak = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+        if (peak > ${k}) {
+          float rolled = 1.0 - (1.0 - ${k}) * (1.0 - ${k}) / (peak + 1.0 - 2.0 * ${k});
+          gl_FragColor.rgb *= rolled / peak;
+        }
+      }
+      #include <colorspace_fragment>`
+    );
+  };
+  mat.customProgramCacheKey = () => "soft-highlights";
 }
 
 type DragState = { dragging: boolean; deltaX: number; deltaY: number };
@@ -592,7 +631,9 @@ function DriftingGlobe({
   interactRef,
   glitchBoxRef,
   crownTopRef,
+  detailedCrown,
 }: {
+  detailedCrown: THREE.Object3D | null;
   scrollProgress: number;
   dragRef: React.MutableRefObject<DragState>;
   interactRef: React.MutableRefObject<InteractState>;
@@ -608,11 +649,13 @@ function DriftingGlobe({
   const pitchRef = React.useRef(0);
   const leanRef = React.useRef(LEAN_START); // positive = leans right
   const leanGroupRef = React.useRef<THREE.Group>(null);
-  const gltf = useGLTF(BLOB_MODEL_URL);
-  const crownGltf = useGLTF(CROWN_DETAIL_MODEL_URL);
+  // The small crown shows first (1 MB); the detailed one takes over, in the
+  // same place and at the same angle, as soon as it has loaded.
+  const smallCrown = useGLTF(CROWN_MODEL_URL).scene;
+  const crownScene = detailedCrown ?? smallCrown;
   const { blob, letters, oldRing } = React.useMemo(
-    () => createCrownScene(gltf.scene, crownGltf.scene, false, false, true),
-    [gltf.scene, crownGltf.scene]
+    () => createCrownScene(globeStandIn(), crownScene, false, false, true),
+    [crownScene]
   );
 
   // Pewter (tenn): soft mid grey, satin rather than shiny, so it reads as
@@ -692,6 +735,7 @@ function DriftingGlobe({
       mat.envMap = env;
       mat.envMapIntensity = PEWTER.envIntensity;
       if (SHOW_WEAR) addWear(mat, mesh.userData.wearMatrix);
+      else softHighlights(mat);
       // Drawn after the glitch's static (renderOrder 1) and the face (2), so
       // the crown always stays on top.
       mat.transparent = true;
@@ -1575,6 +1619,7 @@ export function StuckholmGlobe({
   // Where the press started, to tell a click from a drag.
   const downRef = React.useRef<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
+  const [detailedCrown, setDetailedCrown] = React.useState<THREE.Object3D | null>(null);
   const interactive = !!onEnter && !backgroundOnly;
 
   const setPointer = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1659,7 +1704,7 @@ export function StuckholmGlobe({
       {!backgroundOnly && <ShootingStars progress={scrollProgress} />}
       {/* No tone mapping: it would grey out the pure white and darken the ink. */}
       <Canvas
-        dpr={[1, 1.5]}
+        dpr={[1, 2]} // full sharpness on retina screens (was 1.5)
         camera={{ position: [CAM_X, CAM_Y, CAM_Z], fov: 45, far: SKY_FAR }}
         gl={{ toneMapping: THREE.NoToneMapping }}
       >
@@ -1677,11 +1722,20 @@ export function StuckholmGlobe({
         {!backgroundOnly && <TvStatic progress={scrollProgress} look={GLITCH_STYLE} />}
         <FitCamera zoomRef={zoomRef} />
         {!backgroundOnly && (
+          // Its own boundaries: if the detailed crown is slow or fails, the
+          // small one simply stays.
+          <ModelErrorBoundary>
+            <React.Suspense fallback={null}>
+              <DetailedCrown onReady={setDetailedCrown} />
+            </React.Suspense>
+          </ModelErrorBoundary>
+        )}
+        {!backgroundOnly && (
           <ModelErrorBoundary>
             {/* Own loading boundary: sky and grid show at once, the crown
                 appears when its file has loaded. */}
             <React.Suspense fallback={null}>
-              <DriftingGlobe scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchBoxRef={containerRef} crownTopRef={crownTopRef} />
+              <DriftingGlobe detailedCrown={detailedCrown} scrollProgress={scrollProgress} dragRef={dragRef} interactRef={interactRef} glitchBoxRef={containerRef} crownTopRef={crownTopRef} />
             </React.Suspense>
           </ModelErrorBoundary>
         )}
@@ -1877,12 +1931,11 @@ const TOWER_CROWN_OPACITY = 0.7; // 70 % (Julia, 14 Dec)
 // HouseHeader). Same model as the big one on the home page, leaning to the
 // side and slowly spinning, on a transparent background.
 function TowerGlobeModel() {
-  const gltf = useGLTF(BLOB_MODEL_URL);
   const crownGltf = useGLTF(CROWN_MODEL_URL);
   const { gl } = useThree();
   const { blob, letters } = React.useMemo(() => {
     // No letter ring (like the home page), and pewter like the home crown.
-    const parts = createCrownScene(gltf.scene, crownGltf.scene, true, false, true);
+    const parts = createCrownScene(globeStandIn(), crownGltf.scene, true, false, true);
     parts.blob.traverse((child) => {
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -1898,7 +1951,7 @@ function TowerGlobeModel() {
       mat.opacity = 1;
     });
     return parts;
-  }, [gltf.scene, crownGltf.scene]);
+  }, [crownGltf.scene]);
   // Studio reflections for the silver crown.
   React.useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);

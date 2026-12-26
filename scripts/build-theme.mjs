@@ -4,15 +4,10 @@ import { execSync } from "node:child_process";
 import { copyFileSync, mkdirSync, rmSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-// The globe model is served from GitHub through jsDelivr, because theme
-// assets cannot hold a .glb file. The repo must stay public and the file on main.
-// THEME_GLOBE_URL lets a build point at a specific commit's model file, so a
-// theme can ship a new globe before that file is merged into main.
-const GLOBE_URL =
-  process.env.THEME_GLOBE_URL ||
-  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/globe-letters.glb";
+// The models are served from GitHub, because theme assets cannot hold a .glb
+// file. The repo must stay public.
 
-// The crown on the home page, served the same way as the globe. From the
+// The crown on the home page. From the
 // consume-nav branch: the live Shopify theme follows that branch, and the
 // file must exist wherever the theme looks for it.
 const CROWN_URL =
@@ -22,7 +17,7 @@ const CROWN_URL =
 // The detailed crown with its own text, on the home page.
 const CROWN_DETAIL_URL =
   process.env.THEME_CROWN_DETAIL_URL ||
-  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/crown-10dec.glb";
+  "https://raw.githubusercontent.com/Jullan118/Stuckholm/consume-nav/public/models/crown-26dec.glb";
 
 // S:t Erik (shown in the glitch), served the same way.
 const ERIK_URL =
@@ -40,7 +35,6 @@ execSync("npx vite build --config vite.theme.config.ts", {
   env: {
     ...process.env,
     VITE_USE_HASH_ROUTER: "1",
-    VITE_BLOB_MODEL_URL: GLOBE_URL,
     VITE_CROWN_MODEL_URL: CROWN_URL,
     VITE_CROWN_DETAIL_MODEL_URL: CROWN_DETAIL_URL,
     VITE_ERIK_MODEL_URL: ERIK_URL,
