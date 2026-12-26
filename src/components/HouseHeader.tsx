@@ -1,14 +1,14 @@
 import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import sceneSvg from "@/assets/house6/scene.svg?raw";
+import sceneSvg from "@/assets/house7/scene.svg?raw";
 import castleSvg from "@/assets/house6/castle.svg?raw";
-import firsthandSvg from "@/assets/house6/firsthand.svg?raw";
-import secondhandSvg from "@/assets/house6/secondhand.svg?raw";
-import artSvg from "@/assets/house6/art.svg?raw";
-import uc1Svg from "@/assets/house6/uc1.svg?raw";
-import uc2Svg from "@/assets/house6/uc2.svg?raw";
-import debtSvg from "@/assets/house6/debt.svg?raw";
-import exhibitSvg from "@/assets/house6/exhibit.svg?raw";
+import firsthandSvg from "@/assets/house7/firsthand.svg?raw";
+import secondhandSvg from "@/assets/house7/secondhand.svg?raw";
+import artSvg from "@/assets/house7/art.svg?raw";
+import uc1Svg from "@/assets/house7/uc1.svg?raw";
+import uc2Svg from "@/assets/house7/uc2.svg?raw";
+import debtSvg from "@/assets/house7/debt.svg?raw";
+import exhibitSvg from "@/assets/house7/exhibit.svg?raw";
 import { CATEGORIES, FIRSTHAND_HANDLE } from "@/lib/categories";
 import { hasFilter as collectionHasFilter, parseSort, sortOptions, withSort, type SortKey } from "@/lib/sortProducts";
 import { useCart } from "@/lib/cart";
@@ -26,6 +26,11 @@ import { UfoSky } from "@/components/UfoCrown";
 // are in, one in each stone. The wall's cracks run on down between the
 // products (see ProductGrid, which draws the rest of the drawing below the
 // wall).
+//
+// Updated 26 Dec from her new picture (hus_26.png): new portals and sign,
+// stars, side turret, windows and a darker landscape. The picture was laid
+// over the old drawing (it sat 36 units lower, at 99 %), so all places below
+// still hold; the changed parts were redrawn as lines from it (house7/).
 //
 // Everything is placed in the drawing's own units (its viewBox), so the
 // header scales with the width. The portals were lifted out of the drawing
@@ -58,25 +63,19 @@ type Portal = {
 };
 // Boxes in drawing units; they match the viewBox of each piece.
 const PORTALS: Portal[] = [
-  { key: "firsthand", label: "1st hand", svg: firsthandSvg, x: 660, y: 545, w: 113, h: 200, handle: FIRSTHAND_HANDLE },
-  { key: "secondhand", label: "2nd hand", svg: secondhandSvg, x: 808, y: 550, w: 106, h: 195, handle: "2nd-all" },
-  // "Makers" (Julia's drawing, makersport.svg, updated 12 Dec; replaces "Art work").
-  // Its drawn part is scaled to the old portal's drawn height (188) and
-  // stands on the same floor and left edge. The box also holds the ground
-  // line that runs out to the left. Still opens the artwork collection.
-  // "Art" (Julia's drawing artport.svg, 15 Dec; replaces "Makers"). The arch
-  // is scaled to 96 % of the old portal's drawn height (188) and stands on the same
-  // ground line, so the three crowns rise above it.
-  { key: "art", label: "Art", svg: artSvg, x: 926.13, y: 548.89, w: 116.54, h: 201.79, handle: "artwork" },
-  { key: "uc1", label: "Under construction", svg: uc1Svg, x: 1072, y: 535, w: 90, h: 210, construction: true },
-  { key: "uc2", label: "Under construction", svg: uc2Svg, x: 1197, y: 535, w: 87, h: 210, construction: true },
-  { key: "debt", label: "Settle your debt (cart)", svg: debtSvg, x: 1285, y: 590, w: 101, h: 155, cart: true },
+  { key: "firsthand", label: "1st hand", svg: firsthandSvg, x: 659.0, y: 558.25, w: 108.0, h: 186.5, handle: FIRSTHAND_HANDLE },
+  { key: "secondhand", label: "2nd hand", svg: secondhandSvg, x: 808.25, y: 565.25, w: 109.75, h: 179.25, handle: "2nd-all" },
+  // "Art" (heart, three crowns) opens the artwork collection.
+  { key: "art", label: "Art", svg: artSvg, x: 958.5, y: 560.0, w: 88.5, h: 184.75, handle: "artwork" },
+  { key: "uc1", label: "Under construction", svg: uc1Svg, x: 1069.0, y: 548.75, w: 95.25, h: 195.0, construction: true },
+  { key: "uc2", label: "Under construction", svg: uc2Svg, x: 1193.5, y: 548.25, w: 94.0, h: 198.5, construction: true },
+  { key: "debt", label: "Settle your debt (cart)", svg: debtSvg, x: 1292.5, y: 596.5, w: 105.75, h: 148.25, cart: true },
 ];
 
 // The "Exhibit" sign (Julia's drawing of 10 Dec), out on the grass left of
 // the tower, where her sketch puts it; opens the Exhibit page. Drawing
 // units, like the portals. Outside the phone crop, so wider screens only.
-const EXHIBIT_SIGN = { x: 276, y: 601, w: 115.42, h: 94.13 };
+const EXHIBIT_SIGN = { x: 274.75, y: 603.75, w: 117.75, h: 93.25 };
 
 // The crowns on top of the tower: the way home.
 const HOME_BOX = { x: 500, y: 30, w: 70, h: 150 };
