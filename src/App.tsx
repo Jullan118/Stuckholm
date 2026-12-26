@@ -49,7 +49,7 @@ function Shell() {
       <main className="min-h-screen w-full bg-[#ffffff] flex flex-col items-center relative isolate">
         <ScrollToTop pathname={shown.pathname} />
         <SiteHeader pathname={shown.pathname} />
-        {shown.pathname !== "/exhibit" && shown.pathname !== "/" && <ShopCorners />}
+        {shown.pathname !== "/exhibit" && shown.pathname !== "/" && <ShopCorners pathname={shown.pathname} />}
 
         <Routes location={shown}>
           <Route path="/" element={<Home />} />

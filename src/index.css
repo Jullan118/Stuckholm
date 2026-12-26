@@ -449,6 +449,9 @@ html.hero-light .home-ink {
 /* Phones: the wall's lines, and the names in its stones. */
 .phone-wall path { vector-effect: non-scaling-stroke; }
 .stone-size { font-size: clamp(14px, 4.35vw, 20px); }
+/* The row of portals at the bottom on phones: a bit bolder than in the castle, as they are small. */
+.phone-portals .house-portal-art path { stroke-width: 0.7px !important; }
+.phone-portals .house-portal-art svg { display: block; }
 /* Sideways rows you swipe (product pictures): no scroll bar. */
 .swipe-row { scrollbar-width: none; }
 .swipe-row::-webkit-scrollbar { display: none; }
