@@ -1,4 +1,3 @@
-import * as React from "react";
 import { Link } from "react-router-dom";
 
 // The shop pages' upper corners, like the home page's (HomeCorners) but in
@@ -9,15 +8,9 @@ import { Link } from "react-router-dom";
 // A "Stuck?" guide to the portals was tried in the right corner and taken
 // out for now; it is in commit 206278b (src/components/StuckHelp.tsx).
 export function ShopCorners() {
-  // Over the products the letters are filled white, so they stay readable.
-  const [filled, setFilled] = React.useState(false);
-  React.useEffect(() => {
-    const onScroll = () => setFilled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  const corner = `fixed top-0 z-30 p-[max(1.1vw,14px)] blackletter-outline footer-date-size leading-none whitespace-nowrap corner-fill ${filled ? "is-filled" : ""}`;
+  // Filled white, exactly like the clock and the year in the lower corners
+  // (Julia, 26 Dec: all four corners the same), also over the products.
+  const corner = `fixed top-0 z-30 p-[max(1.1vw,14px)] blackletter-outline footer-date-size leading-none whitespace-nowrap corner-fill is-filled`;
   return (
     <>
       <Link to="/" aria-label="Exit, to the home page" className={`${corner} shop-corner left-0`}>

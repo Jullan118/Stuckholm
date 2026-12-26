@@ -129,25 +129,9 @@ export function SiteFooter() {
   }, []);
 
   // The clock and the year stay in the screen's lower corners the whole time,
-  // filled white so they can be read over the products; at the very bottom
-  // they sit under the links, see-through as before.
-  const [atBottom, setAtBottom] = React.useState(false);
-  React.useEffect(() => {
-    const check = () =>
-      setAtBottom(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8);
-    check();
-    window.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    // The page grows when the products have loaded.
-    const grown = new ResizeObserver(check);
-    if (dateRef.current?.closest("main")) grown.observe(dateRef.current.closest("main")!);
-    return () => {
-      grown.disconnect();
-      window.removeEventListener("scroll", check);
-      window.removeEventListener("resize", check);
-    };
-  }, []);
-  const pinned = `fixed bottom-[max(1.1vw,14px)] pointer-events-none corner-fill ${atBottom ? "" : "is-filled"}`;
+  // filled white so they can be read over the products, the same as the
+  // upper corners (ShopCorners).
+  const pinned = `fixed bottom-[max(1.1vw,14px)] pointer-events-none corner-fill is-filled`;
 
   return (
     // Side margins = the grid's outermost lines. Links over the date at the

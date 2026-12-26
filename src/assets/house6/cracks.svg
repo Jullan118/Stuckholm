@@ -55,7 +55,7 @@
       }
 
       .cracks-16, .cracks-8 {
-        opacity: .7;
+        opacity: .49;
       }
 
       .cracks-17 {
